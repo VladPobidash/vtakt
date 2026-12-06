@@ -83,12 +83,16 @@ export function MainTopBar({ current, actions }: { current: MessageKey; actions?
   );
 }
 
-/** A square icon button with a 44 px touch target; always needs a label for screen readers. */
+/**
+ * A square icon button with a 44 px touch target (36 px when small, for dense rows such as the
+ * capo); always needs a label for screen readers.
+ */
 export function IconButton(props: {
   label: string;
   onClick?: () => void;
   disabled?: boolean;
   variant?: "plain" | "surface";
+  size?: "normal" | "small";
   children: ReactNode;
 }) {
   return (
@@ -98,9 +102,9 @@ export function IconButton(props: {
       title={props.label}
       onClick={props.onClick}
       disabled={props.disabled}
-      className={`grid size-11 shrink-0 place-items-center rounded-control disabled:opacity-40 ${
-        props.variant === "surface" ? "bg-surface" : ""
-      }`}
+      className={`grid shrink-0 place-items-center rounded-control disabled:opacity-40 ${
+        props.size === "small" ? "size-9" : "size-11"
+      } ${props.variant === "surface" ? "bg-surface" : ""}`}
     >
       {props.children}
     </button>

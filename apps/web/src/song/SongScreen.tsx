@@ -333,22 +333,25 @@ export function SongScreen({ id, context }: { id: string; context?: SetlistConte
         }}
       >
         {guitar && (
-          <div className="mb-2 flex flex-wrap items-center gap-2 px-0.5">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
+          // One row that scrolls sideways, like the instrument tabs: it never wraps onto a second.
+          <div className="no-scrollbar -mx-2.5 mb-1.5 flex items-center gap-1.5 overflow-x-auto px-3">
+            <span className="shrink-0 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
               {t("song.capo")}
             </span>
             <IconButton
               label={t("song.capoDown")}
               variant="surface"
+              size="small"
               disabled={capo === 0}
               onClick={() => setCapoChoice(Math.max(0, capo - 1))}
             >
               <MinusIcon />
             </IconButton>
-            <span className="w-5 text-center text-[17px] font-extrabold">{capo}</span>
+            <span className="w-5 shrink-0 text-center text-[16px] font-extrabold">{capo}</span>
             <IconButton
               label={t("song.capoUp")}
               variant="surface"
+              size="small"
               disabled={capo === MAX_CAPO}
               onClick={() => setCapoChoice(Math.min(MAX_CAPO, capo + 1))}
             >
@@ -360,7 +363,7 @@ export function SongScreen({ id, context }: { id: string; context?: SetlistConte
                 key={suggestion.capo}
                 aria-pressed={suggestion.capo === capo}
                 onClick={() => setCapoChoice(suggestion.capo)}
-                className={`h-11 rounded-control px-3 text-[14px] font-bold ${
+                className={`h-9 shrink-0 rounded-control px-2.5 text-[14px] font-bold ${
                   suggestion.capo === capo ? "bg-accent text-accent-fg" : "bg-surface"
                 }`}
               >
