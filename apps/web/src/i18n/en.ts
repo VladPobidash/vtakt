@@ -126,6 +126,7 @@ export const en = {
 
   "editor.editing": "Editing",
   "editor.done": "Done",
+  "editor.more": "More actions",
   "editor.text": "Text",
   "editor.preview": "Preview",
   "editor.textLabel": "Song text",

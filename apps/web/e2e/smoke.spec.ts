@@ -621,8 +621,13 @@ test.describe("editor", () => {
 
     await page.getByRole("button", { name: "View options" }).click();
     await page.getByRole("link", { name: "Edit the song" }).click();
-    await page.getByRole("tab", { name: "Preview" }).click();
-    await page.getByRole("button", { name: "Delete this song" }).click();
+    // Export and delete are in the top bar's menu, without opening the preview.
+    await page.getByRole("button", { name: "More actions" }).click();
+    const download = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Export as a .takt file" }).click();
+    expect((await download).suggestedFilename()).toBe("new-song.takt");
+    await page.getByRole("button", { name: "More actions" }).click();
+    await page.getByRole("menuitem", { name: "Delete this song" }).click();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(page).toHaveURL(/\/library$/);
     await expect(page.getByRole("link", { name: /Morning/ })).toHaveCount(0);
@@ -1027,8 +1032,8 @@ test.describe("backup", () => {
     const other = await browser.newContext({ locale: "en-US" });
     const second = await other.newPage();
     await second.goto("/songs/silent-night/edit");
-    await second.getByRole("tab", { name: "Preview" }).click();
-    await second.getByRole("button", { name: "Delete this song" }).click();
+    await second.getByRole("button", { name: "More actions" }).click();
+    await second.getByRole("menuitem", { name: "Delete this song" }).click();
     await second.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(second.getByRole("link", { name: /Silent Night/ })).toHaveCount(0);
 

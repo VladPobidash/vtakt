@@ -153,6 +153,7 @@ export const uk: Messages = {
 
   "editor.editing": "Редагування",
   "editor.done": "Готово",
+  "editor.more": "Інші дії",
   "editor.text": "Текст",
   "editor.preview": "Перегляд",
   "editor.textLabel": "Текст пісні",
