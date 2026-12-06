@@ -42,7 +42,7 @@ export function LibraryScreen() {
     const title = t("library.newTitle");
     const song = await data.createSong(title, newSongText(title, settings.notation));
     requestPersistentStorage();
-    navigate(`/songs/${encodeURIComponent(song.id)}/edit`);
+    navigate(`/songs/${encodeURIComponent(song.id)}/edit?new=1`);
   }
 
   const rows = useMemo(() => {
