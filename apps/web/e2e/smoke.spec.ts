@@ -47,6 +47,47 @@ test.describe("English UI", () => {
     expect(errors).toEqual([]);
   });
 
+  test("songs are sorted by title, can be sorted otherwise and filtered by their traits", async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await page.goto("/library");
+    const titles = page.getByRole("main").getByRole("listitem").locator("span.truncate");
+    await expect(titles).toHaveText([
+      "Silent Night",
+      "Боже, я вдячний Тобі",
+      "Вдячність",
+      "Достойний Ти Один",
+    ]);
+
+    await page.getByRole("button", { name: "Sort and filter" }).click();
+    const sheet = page.getByRole("dialog", { name: "Sort and filter songs" });
+    await sheet.getByRole("radio", { name: "Key", exact: true }).check();
+    await sheet.getByRole("checkbox", { name: /^D/ }).check();
+    await sheet.getByRole("button", { name: "Show 2 songs" }).click();
+    await expect(titles).toHaveText(["Боже, я вдячний Тобі", "Достойний Ти Один"]);
+    await expect(page.getByRole("button", { name: "Sort and filter: 1 filter on" })).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath("library-filtered.png") });
+
+    // A song opened and closed keeps the list as it was; the sort is remembered for good.
+    await page.getByRole("link", { name: /Достойний Ти Один/ }).click();
+    await page.getByRole("link", { name: "Back" }).click();
+    await expect(titles).toHaveCount(2);
+    await page.getByRole("button", { name: "Remove the filter Key: D" }).click();
+    await expect(titles).toHaveText([
+      "Боже, я вдячний Тобі",
+      "Достойний Ти Один",
+      "Вдячність",
+      "Silent Night",
+    ]);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Sort: Key" })).toBeVisible();
+    await page.getByRole("button", { name: "Reset" }).click();
+    await expect(titles.first()).toHaveText("Silent Night");
+    await expect(page.getByRole("button", { name: /^Sort: / })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test("search filters the list", async ({ page }) => {
     await page.goto("/library");
     await page.getByRole("searchbox").fill("silent");
@@ -774,6 +815,26 @@ test.describe("service map", () => {
     await expect(page.getByRole("contentinfo")).toHaveCount(0);
     await page.goto("/songs/dostoinyi-ty-odyn");
     await expect(page.getByRole("contentinfo")).toBeVisible();
+
+    // In the library the setlist is found by a song it holds.
+    await page.goto("/library?tab=setlists");
+    const setlist = page.getByRole("link", { name: /^Service / });
+    await page.getByRole("searchbox", { name: "Search setlists and their songs" }).fill("silent");
+    await expect(setlist).toBeVisible();
+    await page.getByRole("searchbox").fill("nothing like this");
+    await expect(setlist).toHaveCount(0);
+    await page.getByRole("searchbox").fill("");
+    await page.getByRole("button", { name: "Sort and filter" }).click();
+    const tools = page.getByRole("dialog", { name: "Sort and filter setlists" });
+    // One setlist: no "when" to choose yet, but its songs.
+    await expect(tools.getByRole("radio", { name: "Date, newest first" })).toBeChecked();
+    await expect(tools.getByRole("group", { name: "When" })).toHaveCount(0);
+    await tools
+      .getByRole("group", { name: "With the song" })
+      .getByRole("checkbox", { name: /Silent Night/ })
+      .check();
+    await tools.getByRole("button", { name: "Show 1 setlist" }).click();
+    await expect(setlist).toBeVisible();
     expect(errors).toEqual([]);
   });
 });

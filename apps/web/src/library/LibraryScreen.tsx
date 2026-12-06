@@ -1,4 +1,4 @@
-import { formatKey, parse, type ResolvedSong, resolveSong } from "@takt/format";
+import { formatKey, parse, resolveSong } from "@takt/format";
 import { useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useApp } from "../app-context.tsx";
@@ -9,19 +9,33 @@ import { MiniFormStrip } from "../song/FormTimeline.tsx";
 import { type Bundle, parseBundle, songFilesBundle } from "../storage/bundle.ts";
 import { ConfirmDialog } from "../ui/ConfirmDialog.tsx";
 import { InstallHint } from "../ui/InstallHint.tsx";
-import { ImportIcon, PlusIcon, SearchIcon } from "../ui/icons.tsx";
+import { ImportIcon, PlusIcon } from "../ui/icons.tsx";
 import { IconButton, MainTopBar } from "../ui/TopBar.tsx";
 import { UpdateNotice } from "../ui/UpdateNotice.tsx";
-
-interface Row {
-  id: string;
-  song: ResolvedSong;
-  warnings: number;
-}
+import { filterRows, type Selection, selectionSize, usefulFacets } from "./facets.ts";
+import { ActiveFilters, ListToolsSheet, SearchRow } from "./ListTools.tsx";
+import { useRemembered } from "./remembered.ts";
+import {
+  isoToday,
+  matchesSetlist,
+  readSetlistSort,
+  SETLIST_SORTS,
+  type SetlistRow,
+  setlistFacets,
+  sortSetlists,
+} from "./setlists.ts";
+import { readSongSort, SONG_SORTS, type SongRow, songFacets, sortSongs } from "./songs.ts";
 
 export function LibraryScreen() {
   const { songs, setlists, settings, data, t } = useApp();
-  const [query, setQuery] = useState("");
+  const [songQuery, setSongQuery] = useRemembered("library.songs.query", "");
+  const [setlistQuery, setSetlistQuery] = useRemembered("library.setlists.query", "");
+  const [songFilters, setSongFilters] = useRemembered<Selection>("library.songs.filters", {});
+  const [setlistFilters, setSetlistFilters] = useRemembered<Selection>(
+    "library.setlists.filters",
+    {},
+  );
+  const [tools, setTools] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   // An import waiting for the answer to "update what is already here?".
   const [pending, setPending] = useState<{
@@ -52,28 +66,91 @@ export function LibraryScreen() {
     navigate(`/songs/${encodeURIComponent(song.id)}/edit?new=1`);
   }
 
-  const rows = useMemo(() => {
-    const collator = new Intl.Collator(settings.language);
-    return songs
-      .map((stored): Row => {
-        const { doc, diagnostics } = parse(stored.text, { defaultNotation: settings.notation });
-        return {
-          id: stored.id,
-          song: resolveSong(doc),
-          warnings: diagnostics.filter((d) => d.severity !== "info").length,
-        };
-      })
-      .sort((a, b) => collator.compare(a.song.title ?? a.id, b.song.title ?? b.id));
-  }, [songs, settings.language, settings.notation]);
+  const collator = useMemo(() => new Intl.Collator(settings.language), [settings.language]);
 
-  const needle = query.trim().toLocaleLowerCase();
-  const visible = needle
-    ? rows.filter((row) =>
+  /** Songs and setlists read once per change: titles, keys and which setlists play a song. */
+  const { songRows, setlistRows } = useMemo(() => {
+    const songs_ = songs.map((stored): SongRow => {
+      const { doc, diagnostics } = parse(stored.text, { defaultNotation: settings.notation });
+      return {
+        id: stored.id,
+        song: resolveSong(doc),
+        warnings: diagnostics.filter((d) => d.severity !== "info").length,
+        updatedAt: stored.updatedAt,
+        setlists: 0,
+      };
+    });
+    const byId = new Map(songs_.map((row) => [row.id, row]));
+    const setlists_ = setlists.map((stored): SetlistRow => {
+      const { setlist, date } = readSetlist(stored.text, settings.notation);
+      const ids = setlist.entries.map((entry) => entry.song);
+      for (const id of new Set(ids)) {
+        const row = byId.get(id);
+        if (row) row.setlists += 1;
+      }
+      return {
+        id: stored.id,
+        title: setlist.title ?? stored.id,
+        date,
+        songs: ids.map((id) => ({ id, title: byId.get(id)?.song.title ?? id })),
+        updatedAt: stored.updatedAt,
+      };
+    });
+    return { songRows: songs_, setlistRows: setlists_ };
+  }, [songs, setlists, settings.notation]);
+
+  const songSort = readSongSort(settings.songSort);
+  const allSongFacets = useMemo(() => songFacets(t, settings.notation), [t, settings.notation]);
+  const songFacetList = useMemo(
+    () => usefulFacets(songRows, allSongFacets),
+    [songRows, allSongFacets],
+  );
+  const songNeedle = songQuery.trim().toLocaleLowerCase();
+  const visibleSongs = sortSongs(
+    filterRows(songRows, songFacetList, songFilters).filter(
+      (row) =>
+        !songNeedle ||
         `${row.song.title ?? ""} ${row.id} ${row.song.artist ?? ""}`
           .toLocaleLowerCase()
-          .includes(needle),
-      )
-    : rows;
+          .includes(songNeedle),
+    ),
+    songSort,
+    collator,
+  );
+
+  const setlistSort = readSetlistSort(settings.setlistSort);
+  const allSetlistFacets = useMemo(() => setlistFacets(t, isoToday()), [t]);
+  const setlistFacetList = useMemo(
+    () => usefulFacets(setlistRows, allSetlistFacets),
+    [setlistRows, allSetlistFacets],
+  );
+  const setlistNeedle = setlistQuery.trim().toLocaleLowerCase();
+  const visibleSetlists = sortSetlists(
+    filterRows(setlistRows, setlistFacetList, setlistFilters).filter((row) =>
+      matchesSetlist(row, setlistNeedle),
+    ),
+    setlistSort,
+    collator,
+  );
+
+  const onSongs = tab === "songs";
+  const songSorts = SONG_SORTS.map((value) => ({ value, label: t(`sort.song.${value}`) }));
+  const setlistSorts = SETLIST_SORTS.map((value) => ({
+    value,
+    label: t(`sort.setlist.${value}`),
+  }));
+  const selection = onSongs ? songFilters : setlistFilters;
+  const sortChanged = onSongs ? songSort !== "title" : setlistSort !== "newest";
+  const shown = onSongs ? visibleSongs.length : visibleSetlists.length;
+  const resetTools = () => {
+    if (onSongs) {
+      setSongFilters({});
+      void data.setSetting("songSort", "title");
+    } else {
+      setSetlistFilters({});
+      void data.setSetting("setlistSort", "newest");
+    }
+  };
 
   async function importFiles(list: FileList | null) {
     const files = [...(list ?? [])];
@@ -119,11 +196,8 @@ export function LibraryScreen() {
     setMessage(parts.join(" · "));
   }
 
-  const titleOf = (id: string) => rows.find((row) => row.id === id)?.song.title ?? id;
-  const setlistTitleOf = (id: string) => {
-    const stored = setlists.find((setlist) => setlist.id === id);
-    return (stored && readSetlist(stored.text, settings.notation).setlist.title) ?? id;
-  };
+  const titleOf = (id: string) => songRows.find((row) => row.id === id)?.song.title ?? id;
+  const setlistTitleOf = (id: string) => setlistRows.find((row) => row.id === id)?.title ?? id;
 
   return (
     <div className="flex h-full flex-col">
@@ -160,17 +234,13 @@ export function LibraryScreen() {
         }
       />
       <div className="shrink-0 px-3 pb-2">
-        <label className="flex h-11 items-center gap-2 rounded-control bg-surface px-3 text-muted">
-          <SearchIcon />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("library.search")}
-            aria-label={t("library.search")}
-            className="min-w-0 flex-1 bg-transparent text-[15px] font-semibold text-text outline-none placeholder:text-muted"
-          />
-        </label>
+        <SearchRow
+          query={onSongs ? songQuery : setlistQuery}
+          onQuery={onSongs ? setSongQuery : setSetlistQuery}
+          placeholder={onSongs ? t("library.search") : t("library.searchSetlists")}
+          active={selectionSize(selection)}
+          onOpenTools={() => setTools(true)}
+        />
         <div role="tablist" className="mt-1 flex gap-4 border-b border-line">
           {(["songs", "setlists"] as const).map((value) => (
             <Link
@@ -187,11 +257,38 @@ export function LibraryScreen() {
             >
               {t(value === "songs" ? "library.songs" : "library.setlists")}
               <span className="font-semibold text-muted">
-                {value === "songs" ? rows.length : setlists.length}
+                {value === "songs" ? songRows.length : setlistRows.length}
               </span>
             </Link>
           ))}
         </div>
+        {onSongs ? (
+          <ActiveFilters
+            rows={songRows}
+            facets={songFacetList}
+            selection={songFilters}
+            onSelection={setSongFilters}
+            sortLabel={
+              sortChanged ? t("filter.sortedBy", { name: t(`sort.song.${songSort}`) }) : null
+            }
+            onOpenTools={() => setTools(true)}
+            onReset={resetTools}
+            shown={shown}
+          />
+        ) : (
+          <ActiveFilters
+            rows={setlistRows}
+            facets={setlistFacetList}
+            selection={setlistFilters}
+            onSelection={setSetlistFilters}
+            sortLabel={
+              sortChanged ? t("filter.sortedBy", { name: t(`sort.setlist.${setlistSort}`) }) : null
+            }
+            onOpenTools={() => setTools(true)}
+            onReset={resetTools}
+            shown={shown}
+          />
+        )}
         <UpdateNotice />
         <InstallHint />
         {message && (
@@ -206,12 +303,12 @@ export function LibraryScreen() {
       <main className="mx-auto min-h-0 w-full max-w-3xl flex-1 overflow-y-auto px-3 pb-4">
         {tab === "songs" && (
           <>
-            {rows.length === 0 && <p className="py-6 text-muted">{t("library.empty")}</p>}
-            {rows.length > 0 && visible.length === 0 && (
+            {songRows.length === 0 && <p className="py-6 text-muted">{t("library.empty")}</p>}
+            {songRows.length > 0 && visibleSongs.length === 0 && (
               <p className="py-6 text-muted">{t("library.nothingFound")}</p>
             )}
             <ul>
-              {visible.map(({ id, song, warnings }) => (
+              {visibleSongs.map(({ id, song, warnings }) => (
                 <li key={id} className="border-b border-line">
                   <Link href={`/songs/${encodeURIComponent(id)}`} className="block py-2.5">
                     <div className="flex items-baseline gap-3">
@@ -246,35 +343,32 @@ export function LibraryScreen() {
         )}
         {tab === "setlists" && (
           <>
-            {setlists.length === 0 && <p className="py-6 text-muted">{t("library.noSetlists")}</p>}
+            {setlistRows.length === 0 && (
+              <p className="py-6 text-muted">{t("library.noSetlists")}</p>
+            )}
+            {setlistRows.length > 0 && visibleSetlists.length === 0 && (
+              <p className="py-6 text-muted">{t("library.nothingFound")}</p>
+            )}
             <ul>
-              {[...setlists]
-                .map((stored) => ({
-                  id: stored.id,
-                  ...readSetlist(stored.text, settings.notation),
-                }))
-                .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
-                .map(({ id, setlist, date }) => (
-                  <li key={id} className="border-b border-line">
-                    <Link href={`/setlists/${encodeURIComponent(id)}`} className="block py-2.5">
-                      <span className="block truncate text-[17px] font-extrabold">
-                        {setlist.title ?? id}
-                      </span>
-                      <span className="block truncate text-[13px] font-semibold text-muted">
-                        {[
-                          date
-                            ? new Intl.DateTimeFormat(settings.language, {
-                                dateStyle: "medium",
-                              }).format(new Date(`${date}T12:00:00`))
-                            : null,
-                          t("library.songCount", { count: setlist.entries.length }),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
+              {visibleSetlists.map(({ id, title, date, songs: entries }) => (
+                <li key={id} className="border-b border-line">
+                  <Link href={`/setlists/${encodeURIComponent(id)}`} className="block py-2.5">
+                    <span className="block truncate text-[17px] font-extrabold">{title}</span>
+                    <span className="block truncate text-[13px] font-semibold text-muted">
+                      {[
+                        date
+                          ? new Intl.DateTimeFormat(settings.language, {
+                              dateStyle: "medium",
+                            }).format(new Date(`${date}T12:00:00`))
+                          : null,
+                        t("library.songCount", { count: entries.length }),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </Link>
+                </li>
+              ))}
             </ul>
           </>
         )}
@@ -321,6 +415,39 @@ export function LibraryScreen() {
           </div>
         )}
       </ConfirmDialog>
+      {onSongs ? (
+        <ListToolsSheet
+          open={tools}
+          onClose={() => setTools(false)}
+          title={t("filter.songsTitle")}
+          sorts={songSorts}
+          sort={songSort}
+          onSort={(value) => void data.setSetting("songSort", value)}
+          rows={songRows}
+          facets={songFacetList}
+          selection={songFilters}
+          onSelection={setSongFilters}
+          onReset={resetTools}
+          canReset={sortChanged || selectionSize(songFilters) > 0}
+          showLabel={t("filter.showSongs", { count: shown })}
+        />
+      ) : (
+        <ListToolsSheet
+          open={tools}
+          onClose={() => setTools(false)}
+          title={t("filter.setlistsTitle")}
+          sorts={setlistSorts}
+          sort={setlistSort}
+          onSort={(value) => void data.setSetting("setlistSort", value)}
+          rows={setlistRows}
+          facets={setlistFacetList}
+          selection={setlistFilters}
+          onSelection={setSetlistFilters}
+          onReset={resetTools}
+          canReset={sortChanged || selectionSize(setlistFilters) > 0}
+          showLabel={t("filter.showSetlists", { count: shown })}
+        />
+      )}
     </div>
   );
 }
