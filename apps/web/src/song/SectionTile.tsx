@@ -98,7 +98,11 @@ export function SectionTile({
   const lines = vocal ? null : options.compact ? (
     <div
       className="grid gap-y-0.5"
-      style={{ gridTemplateColumns: `repeat(${options.columns ?? 4}, minmax(0, 1fr))` }}
+      style={{
+        gridTemplateColumns: `repeat(${options.columns ?? 4}, minmax(0, 1fr))${
+          options.repeatColumn ? " calc(26px * var(--compact-scale, 1))" : ""
+        }`,
+      }}
     >
       {section.lines.map((line, index) => lineOf(line, index, true))}
     </div>

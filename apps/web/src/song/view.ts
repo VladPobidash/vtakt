@@ -80,3 +80,29 @@ export function keyLabel(key: Key | null, notation: Notation): string {
 export function capoLabel(capo: number, shapeKey: Key | null, notation: Notation): string {
   return shapeKey ? `${capo}→${formatKey(shapeKey, notation)}` : String(capo);
 }
+
+/**
+ * One way to show a repeat (format.md → "Sections"). A section whose only line of bars repeats
+ * (`## Chorus` + `| F | C | (2x)`) plays exactly like `## Chorus x2`, so it is drawn like it:
+ * the line's repeat moves to the section, by the badge. A line repeat in a section of several
+ * lines stays on its line. Playback and the form timeline are not affected.
+ */
+export function foldRepeats<
+  S extends Pick<ResolvedSong["sections"][number], "repeat" | "lines" | "bars">,
+>(section: S): S {
+  const only = section.lines.length === 1 ? section.lines[0] : undefined;
+  if (!only || only.repeat <= 1) return section;
+  return {
+    ...section,
+    repeat: section.repeat * only.repeat,
+    lines: [{ ...only, repeat: 1 }],
+    bars: only.bars.length,
+  };
+}
+
+/** Whether any line of these sections still shows a repeat of its own: they then keep a column for it. */
+export function hasLineRepeats(
+  sections: Pick<ResolvedSong["sections"][number], "lines">[],
+): boolean {
+  return sections.some((section) => section.lines.some((line) => line.repeat > 1));
+}
