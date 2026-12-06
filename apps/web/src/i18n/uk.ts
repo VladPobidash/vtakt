@@ -263,6 +263,10 @@ export const uk: Messages = {
   "view.bandNotes": "Нотатки гурту",
   "view.instrumentNotes": "Нотатки для мого інструмента",
   "view.lyrics": "Слова пісні",
+  "view.columns": "Колонки",
+  "view.columns.auto": "Авто",
+  "view.columns.hint":
+    "На планшеті чи ноутбуці. Телефон завжди показує одну колонку; «Авто» — одна, а в компактному режимі дві чи три.",
   "view.personalNotes": "Мої особисті нотатки",
   "view.editSong": "Редагувати пісню",
 

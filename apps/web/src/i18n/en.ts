@@ -222,6 +222,10 @@ export const en = {
   "view.bandNotes": "Band notes",
   "view.instrumentNotes": "Notes for my instrument",
   "view.lyrics": "Lyrics",
+  "view.columns": "Columns",
+  "view.columns.auto": "Auto",
+  "view.columns.hint":
+    "On a tablet or a laptop. A phone always shows one column; Auto gives one, and two or three in compact mode.",
   "view.personalNotes": "My personal notes",
   "view.editSong": "Edit the song",
 

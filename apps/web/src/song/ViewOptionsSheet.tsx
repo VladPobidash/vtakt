@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useApp } from "../app-context.tsx";
 import type { MessageKey } from "../i18n/en.ts";
+import type { Settings } from "../storage/app-state.ts";
 import {
+  DEFAULT_VIEW_OPTIONS,
   resolveViewOptions,
   VIEW_OPTION_KEYS,
   type ViewOptionKey,
@@ -11,6 +13,7 @@ import {
 } from "../storage/view-options.ts";
 import { CloseIcon } from "../ui/icons.tsx";
 import { IconButton } from "../ui/TopBar.tsx";
+import { ColumnsChoice } from "./ColumnsChoice.tsx";
 
 const LABELS: Record<ViewOptionKey, MessageKey> = {
   beatDots: "settings.beatDots",
@@ -20,6 +23,7 @@ const LABELS: Record<ViewOptionKey, MessageKey> = {
   lyrics: "view.lyrics",
   personalNotes: "view.personalNotes",
   compact: "settings.compact",
+  columns: "view.columns",
 };
 const SOURCE: Record<ViewScope, MessageKey> = {
   song: "view.fromSong",
@@ -29,9 +33,13 @@ const SOURCE: Record<ViewScope, MessageKey> = {
 
 /** The everywhere level of the view options is part of the device settings. */
 export function everywhereOptions(settings: ViewOptions): ViewOptions {
-  const options = {} as ViewOptions;
-  for (const key of VIEW_OPTION_KEYS) options[key] = settings[key];
+  const options = { ...DEFAULT_VIEW_OPTIONS };
+  for (const key of VIEW_OPTION_KEYS) copy(options, settings, key);
   return options;
+}
+
+function copy<K extends ViewOptionKey>(to: ViewOptions, from: ViewOptions, key: K) {
+  to[key] = from[key];
 }
 
 /**
@@ -76,9 +84,9 @@ export function ViewOptionsSheet(props: {
     everywhere: t("view.introEverywhere"),
   };
 
-  function set(key: ViewOptionKey, value: boolean | undefined) {
+  function set<K extends ViewOptionKey>(key: K, value: ViewOptions[K] | undefined) {
     if (scope === "everywhere") {
-      if (value !== undefined) void data.setSetting(key, value);
+      if (value !== undefined) void data.setSetting(key, value as Settings[K]);
     } else {
       const id = scope === "song" ? props.songId : props.setlistId;
       if (id) void data.setViewOverride(scope, id, key, value);
@@ -158,15 +166,22 @@ export function ViewOptionsSheet(props: {
                   {t("view.reset")}
                 </button>
               )}
-              <input
-                id={`view-${key}`}
-                type="checkbox"
-                role="switch"
-                aria-checked={resolved.value[key]}
-                checked={resolved.value[key]}
-                onChange={(event) => set(key, event.target.checked)}
-                className="size-5 accent-[var(--accent)]"
-              />
+              {key === "columns" ? (
+                <ColumnsChoice
+                  value={resolved.value.columns}
+                  onChange={(value) => set("columns", value)}
+                />
+              ) : (
+                <input
+                  id={`view-${key}`}
+                  type="checkbox"
+                  role="switch"
+                  aria-checked={resolved.value[key]}
+                  checked={resolved.value[key]}
+                  onChange={(event) => set(key, event.target.checked)}
+                  className="size-5 accent-[var(--accent)]"
+                />
+              )}
             </div>
           );
         })}

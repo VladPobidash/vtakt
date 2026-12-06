@@ -4,6 +4,7 @@ import { useApp } from "../app-context.tsx";
 import type { MessageKey } from "../i18n/en.ts";
 import { LANGUAGES } from "../i18n/index.ts";
 import { applyUpdate, checkForUpdate, useUpdateAvailable } from "../pwa.ts";
+import { ColumnsChoice } from "../song/ColumnsChoice.tsx";
 import type { InstrumentChoice, Settings, Theme } from "../storage/app-state.ts";
 import { backupFileName, formatBundle } from "../storage/bundle.ts";
 import { SearchableSelect } from "../ui/SearchableSelect.tsx";
@@ -256,6 +257,10 @@ export function SettingsScreen() {
             onChange={(value) => set("lyrics", value)}
             label={t("view.lyrics")}
           />
+        </Group>
+        <Group title={t("view.columns")}>
+          <ColumnsChoice value={settings.columns} onChange={(value) => set("columns", value)} />
+          <p className="mt-1 text-[13px] font-medium text-muted">{t("view.columns.hint")}</p>
         </Group>
         <Group title={t("song.compact")}>
           <SwitchRow
