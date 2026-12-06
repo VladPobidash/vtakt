@@ -5,7 +5,7 @@ import { Link, useLocation } from "wouter";
 import { useApp } from "../app-context.tsx";
 import type { MessageKey } from "../i18n/en.ts";
 import { SectionTile } from "../song/SectionTile.tsx";
-import { songDisplay } from "../song/view.ts";
+import { foldRepeats, hasLineRepeats, songDisplay } from "../song/view.ts";
 import { ConfirmDialog } from "../ui/ConfirmDialog.tsx";
 import { BackIcon, WarningIcon } from "../ui/icons.tsx";
 import { saveFile } from "../ui/save-file.ts";
@@ -73,11 +73,13 @@ export function EditorScreen({ id }: { id: string }) {
   }
 
   const display = songDisplay(song, { notation: settings.notation, transpose: 0, capo: 0 });
+  const tiles = song.sections.map(foldRepeats);
   const options = {
     display,
     time: song.time,
     beatDots: settings.beatDots,
     soundingChords: settings.soundingChords,
+    repeatColumn: hasLineRepeats(tiles),
   };
   const songPath = `/songs/${encodeURIComponent(id)}`;
 
@@ -223,7 +225,7 @@ export function EditorScreen({ id }: { id: string }) {
           className={`min-w-0 flex-1 overflow-y-auto px-2.5 py-2 wide:block ${tab === "preview" ? "block" : "hidden"}`}
         >
           <div className="flex flex-col gap-1.5">
-            {song.sections.map((section) => (
+            {tiles.map((section) => (
               <SectionTile
                 key={section.index}
                 section={section}

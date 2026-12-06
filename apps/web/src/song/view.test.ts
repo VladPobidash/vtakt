@@ -1,6 +1,13 @@
 import { type Chord, parse, parseChord, resolveSong } from "@takt/format";
 import { describe, expect, test } from "vitest";
-import { capoLabel, displayChord, keyLabel, songDisplay } from "./view.ts";
+import {
+  capoLabel,
+  displayChord,
+  foldRepeats,
+  hasLineRepeats,
+  keyLabel,
+  songDisplay,
+} from "./view.ts";
 
 const song = (key: string, notation: "H" | "B" = "H") =>
   resolveSong(parse(`# T\nkey: ${key}\nnotation: ${notation}\n## A\n| D |\n`).doc);
@@ -59,5 +66,35 @@ describe("displayChord", () => {
     expect(keyLabel(display.soundingKey, "B")).toBe("—");
     expect(display.capoSuggestions).toEqual([]);
     expect(flat(displayChord(chord("D", "B"), display).main)).toBe("E");
+  });
+});
+
+describe("foldRepeats", () => {
+  const sections = (text: string) => resolveSong(parse(`# T\n${text}`).doc).sections;
+
+  test("a section of one repeated line is shown like a section repeat", () => {
+    const [chorus] = sections("## Chorus\n| F | C | G | Am | (2x)\n").map(foldRepeats);
+    expect(chorus?.repeat).toBe(2);
+    expect(chorus?.lines[0]?.repeat).toBe(1);
+    expect(chorus?.bars).toBe(4);
+  });
+
+  test("both repeats multiply: `## Chorus x2` with a line `(2x)` is played four times", () => {
+    const [chorus] = sections("## Chorus x2\n| F | C | x2\n").map(foldRepeats);
+    expect(chorus?.repeat).toBe(4);
+  });
+
+  test("a line repeat among several lines stays on its line", () => {
+    const shown = sections("## Verse\n| F | C | (2x)\n| G | Am |\n").map(foldRepeats);
+    expect(shown[0]?.repeat).toBe(1);
+    expect(shown[0]?.lines.map((line) => line.repeat)).toEqual([2, 1]);
+    expect(hasLineRepeats(shown)).toBe(true);
+  });
+
+  test("a cue after the repeat is kept", () => {
+    const [tag] = sections("## Tag\n| F | C | x2 quiet\n").map(foldRepeats);
+    expect(tag?.repeat).toBe(2);
+    expect(tag?.lines[0]?.cue).toBe("quiet");
+    expect(hasLineRepeats([tag as NonNullable<typeof tag>])).toBe(false);
   });
 });
