@@ -26,7 +26,7 @@ import { usePlayback } from "./usePlayback.ts";
 import { useWakeLock } from "./useWakeLock.ts";
 import { VersionPicker } from "./VersionPicker.tsx";
 import { everywhereOptions, ViewOptionsSheet } from "./ViewOptionsSheet.tsx";
-import { capoLabel, keyLabel, songDisplay } from "./view.ts";
+import { capoLabel, foldRepeats, hasLineRepeats, keyLabel, songDisplay } from "./view.ts";
 
 const TABS: { id: InstrumentChoice; label: MessageKey }[] = [
   { id: "harmony", label: "instrument.harmony" },
@@ -202,6 +202,7 @@ export function SongScreen({ id, context }: { id: string; context?: SetlistConte
   const vocal = instrument === "vocals";
   const capo = guitar ? (capoChoice ?? song.capo ?? 0) : 0;
   const display = songDisplay(song, { notation: settings.notation, transpose, capo });
+  const shown = song.sections.map(foldRepeats);
   const options = {
     display,
     time: song.time,
@@ -209,6 +210,7 @@ export function SongScreen({ id, context }: { id: string; context?: SetlistConte
     soundingChords: view.soundingChords,
     compact,
     columns: fit.columns,
+    repeatColumn: hasLineRepeats(shown),
   };
   const meta: [string, string][] = [
     [t("song.key"), keyLabel(display.soundingKey, settings.notation)],
@@ -376,7 +378,7 @@ export function SongScreen({ id, context }: { id: string; context?: SetlistConte
               : undefined
           }
         >
-          {song.sections.map((section) => (
+          {shown.map((section) => (
             <SectionTile
               key={section.index}
               section={{

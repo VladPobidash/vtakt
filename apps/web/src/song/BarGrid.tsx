@@ -12,6 +12,11 @@ export interface BarGridOptions {
   compact?: boolean;
   /** Compact mode: columns of the song's grid (see `compact.ts`). */
   columns?: number;
+  /**
+   * Some line of the song repeats on its own: every line keeps a narrow column on the right
+   * for its `×2`, so bars stay the same width in every section (see `hasLineRepeats`).
+   */
+  repeatColumn?: boolean;
 }
 
 /**
@@ -44,7 +49,18 @@ export function BarLine({
    */
   shared?: boolean;
 }) {
-  const extras = [line.repeat > 1 ? `×${line.repeat}` : null, line.cue].filter(Boolean).join(" · ");
+  const columns = options.columns ?? 4;
+  // A line's repeat is drawn at the end of its first row, like the section's is by its badge.
+  const repeat = line.repeat > 1 && (
+    <span
+      key="repeat"
+      data-line-repeat
+      className={`font-extrabold leading-none ${options.compact ? "pl-1 pt-[calc(3px*var(--compact-scale,1))] text-[12px]" : "pl-1.5 pt-1 text-[15px]"}`}
+      style={shared ? { gridColumn: columns + 1 } : undefined}
+    >
+      ×{line.repeat}
+    </span>
+  );
   const bars = line.bars.map((bar, index) => (
     <BarCell
       // Bars have no identity of their own: the position in the line is the key.
@@ -52,6 +68,8 @@ export function BarLine({
       key={index}
       bar={bar}
       first={index === 0}
+      // In the song's grid every bar names its column, so none is placed in the repeat column.
+      column={shared && options.repeatColumn ? (index % columns) + 1 : undefined}
       last={index === line.bars.length - 1}
       options={options}
       noted={Boolean(personal?.visible && personal.notes[index])}
@@ -77,14 +95,17 @@ export function BarLine({
   const hasChips = Array.isArray(chips) && chips.length > 0;
 
   if (shared) {
+    const firstRow = Math.min(columns, bars.length);
     return (
       <>
         {line.label && (
           <p className="col-span-full text-[12px] font-semibold opacity-80">{line.label}</p>
         )}
-        {bars}
-        {extras && (
-          <p className="col-span-full text-right text-[12px] font-bold opacity-80">{extras}</p>
+        {bars.slice(0, firstRow)}
+        {repeat}
+        {bars.slice(firstRow)}
+        {line.cue && (
+          <p className="col-span-full text-right text-[12px] font-bold opacity-80">{line.cue}</p>
         )}
         {hasChips && <div className="col-span-full">{chips}</div>}
       </>
@@ -93,8 +114,11 @@ export function BarLine({
   return (
     <div>
       {line.label && <p className="mb-0.5 text-[12px] font-semibold opacity-80">{line.label}</p>}
-      <div className="grid grid-cols-4 gap-y-1.5 wide:grid-cols-8">{bars}</div>
-      {extras && <p className="mt-0.5 text-right text-[12px] font-bold opacity-80">{extras}</p>}
+      <div className="flex">
+        <div className="grid min-w-0 flex-1 grid-cols-4 gap-y-1.5 wide:grid-cols-8">{bars}</div>
+        {(options.repeatColumn || repeat) && <div className="w-8 shrink-0">{repeat}</div>}
+      </div>
+      {line.cue && <p className="mt-0.5 text-right text-[12px] font-bold opacity-80">{line.cue}</p>}
       {chips}
     </div>
   );
@@ -103,6 +127,7 @@ export function BarLine({
 function BarCell({
   bar,
   first,
+  column,
   last,
   options,
   noted,
@@ -112,6 +137,8 @@ function BarCell({
   bar: Bar;
   /** The first bar of a line starts a new row of the grid. */
   first: boolean;
+  /** The bar's column in the song's grid, when the grid has a repeat column (compact mode). */
+  column?: number;
   last: boolean;
   options: BarGridOptions;
   /** The bar has a personal note: a yellow dot in its corner. */
@@ -124,7 +151,11 @@ function BarCell({
   const dots = Math.max(1, Math.round(bar.beats));
   let position = 0;
   return (
-    <div data-bar className={`relative min-w-0 ${first ? "col-start-1" : ""}`}>
+    <div
+      data-bar
+      className={`relative min-w-0 ${first && column === undefined ? "col-start-1" : ""}`}
+      style={column === undefined ? undefined : { gridColumnStart: column }}
+    >
       {onTap && (
         // The whole bar is the tap target; the chords stay plain text underneath.
         <button
