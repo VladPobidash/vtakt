@@ -750,17 +750,42 @@ test.describe("service map", () => {
     await page.getByRole("button", { name: "New setlist" }).click();
     await expect(page).toHaveURL(/\/setlists\/service-\d{4}-\d{2}-\d{2}$/);
 
-    for (const title of ["Достойний Ти Один", "Silent Night"]) {
-      await page.getByRole("button", { name: "Add a song" }).click();
-      await page.getByRole("dialog").getByRole("searchbox").fill(title.slice(0, 5));
-      await page.getByRole("dialog").getByRole("button", { name: title }).click();
+    // Several songs in one go: the picker stays open and marks what is already in.
+    await page.getByRole("button", { name: "Add a song" }).click();
+    const picker = page.getByRole("dialog");
+    for (const title of ["Достойний Ти Один", "Silent Night", "Вдячність"]) {
+      await picker.getByRole("searchbox").fill(title.slice(0, 5));
+      await picker.getByRole("button", { name: title }).click();
     }
+    await picker.getByRole("searchbox").fill("");
+    await expect(picker.getByRole("button", { name: /Silent Night/ })).toContainText(
+      "In the setlist",
+    );
+    await picker.getByRole("button", { name: "Done · 3 added" }).click();
     const rows = page.getByRole("listitem");
+    await expect(rows).toHaveCount(3);
+
+    // Order by dragging a row's handle: Вдячність from the bottom to the top…
+    const handle = (title: string) => page.getByRole("button", { name: `Move “${title}”` });
+    const from = await handle("Вдячність").boundingBox();
+    const top = await rows.first().boundingBox();
+    if (!from || !top) throw new Error("no layout");
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2, top.y + 4, { steps: 8 });
+    await page.mouse.up();
+    await expect(rows.first()).toContainText("Вдячність");
+    // …and with the keyboard: Вдячність goes back down, Silent Night up to the top.
+    await handle("Вдячність").press("ArrowDown");
+    await handle("Вдячність").press("ArrowDown");
+    await expect(rows.last()).toContainText("Вдячність");
+    await handle("Silent Night").press("ArrowUp");
+    await expect(rows.first()).toContainText("Silent Night");
+    await page.getByRole("button", { name: "Edit the setlist" }).click();
+    await page.getByRole("button", { name: "Remove “Вдячність”" }).click();
     await expect(rows).toHaveCount(2);
 
-    // Order and a note for the night.
-    await page.getByRole("button", { name: "Edit the setlist" }).click();
-    await page.getByRole("button", { name: "Move “Silent Night” up" }).click();
+    // A note for the night.
     await page.getByRole("textbox", { name: "Note for the night: Silent Night" }).fill("no intro");
     await page.getByRole("button", { name: "Finish editing" }).click();
     await expect(rows.first()).toContainText("Silent Night");
@@ -874,6 +899,7 @@ test.describe("versions of a song", () => {
     await page.getByRole("button", { name: "New setlist" }).click();
     await page.getByRole("button", { name: "Add a song" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Достойний Ти Один" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Done · 1 added" }).click();
     await page.getByRole("button", { name: "Edit the setlist" }).click();
     await page.getByRole("group", { name: "Versions" }).getByText("без програшу").click();
     await page.getByRole("button", { name: "Finish editing" }).click();
@@ -942,6 +968,7 @@ test.describe("version editor", () => {
     await page.getByRole("button", { name: "New setlist" }).click();
     await page.getByRole("button", { name: "Add a song" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Silent Night" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Done · 1 added" }).click();
     await page.getByRole("button", { name: "Edit the setlist" }).click();
     await page.getByRole("group", { name: "Versions" }).getByText("для молоді").click();
     await page.getByRole("button", { name: "Finish editing" }).click();
@@ -989,10 +1016,11 @@ test.describe("laptop layout", () => {
   test("the setlist stays next to the song and marks the current one", async ({ page }) => {
     await page.goto("/library?tab=setlists");
     await page.getByRole("button", { name: "New setlist" }).click();
+    await page.getByRole("button", { name: "Add a song" }).click();
     for (const title of ["Silent Night", "Достойний Ти Один"]) {
-      await page.getByRole("button", { name: "Add a song" }).click();
       await page.getByRole("dialog").getByRole("button", { name: title }).click();
     }
+    await page.getByRole("dialog").getByRole("button", { name: "Done · 2 added" }).click();
     await page.getByRole("link", { name: "Start" }).click();
 
     const sidebar = page.getByRole("navigation", { name: "Songs of the setlist" });
