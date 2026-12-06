@@ -8,6 +8,7 @@ import { SectionTile } from "../song/SectionTile.tsx";
 import { foldRepeats, hasLineRepeats, songDisplay } from "../song/view.ts";
 import { ConfirmDialog } from "../ui/ConfirmDialog.tsx";
 import { BackIcon, WarningIcon } from "../ui/icons.tsx";
+import { MoreMenu } from "../ui/MoreMenu.tsx";
 import { saveFile } from "../ui/save-file.ts";
 import { insertAt, newSongText } from "./template.ts";
 
@@ -161,6 +162,16 @@ export function EditorScreen({ id }: { id: string }) {
           </p>
           <h1 className="truncate text-[17px] font-extrabold leading-tight">{song.title ?? id}</h1>
         </div>
+        <MoreMenu
+          label={t("editor.more")}
+          items={[
+            {
+              label: t("editor.export"),
+              onSelect: () => void saveFile(`${id}.takt`, text, "text/plain"),
+            },
+            { label: t("editor.delete"), onSelect: () => setConfirmDelete(true), danger: true },
+          ]}
+        />
         <button
           type="button"
           onClick={() => {
@@ -262,20 +273,6 @@ export function EditorScreen({ id }: { id: string }) {
               />
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() => void saveFile(`${id}.takt`, text, "text/plain")}
-            className="mt-6 h-11 w-full rounded-control bg-surface text-[15px] font-bold"
-          >
-            {t("editor.export")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(true)}
-            className="mt-2 h-11 w-full rounded-control border border-line text-[15px] font-bold text-muted"
-          >
-            {t("editor.delete")}
-          </button>
         </div>
       </div>
 
