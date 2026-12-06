@@ -19,6 +19,8 @@ export interface ViewOptions {
   /** Open in compact mode. */
   compact: boolean;
   columns: Columns;
+  /** The player toolbar under the song: auto-scroll, key, previous and next. */
+  playerToolbar: boolean;
 }
 
 export type ViewOptionKey = keyof ViewOptions;
@@ -31,6 +33,7 @@ export const VIEW_OPTION_KEYS: ViewOptionKey[] = [
   "personalNotes",
   "compact",
   "columns",
+  "playerToolbar",
 ];
 export const DEFAULT_VIEW_OPTIONS: ViewOptions = {
   beatDots: true,
@@ -41,6 +44,7 @@ export const DEFAULT_VIEW_OPTIONS: ViewOptions = {
   personalNotes: true,
   compact: false,
   columns: "auto",
+  playerToolbar: true,
 };
 
 /** The options set on one level only; everything else is inherited. */

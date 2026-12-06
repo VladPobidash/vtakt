@@ -77,6 +77,7 @@ export function SongScreen({ id, context }: { id: string; context?: SetlistConte
   ).value;
   const [compact, setCompact] = useState(view.compact);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [transposing, setTransposing] = useState(false);
   const [noteTarget, setNoteTarget] = useState<{ key: string; title: string } | null>(null);
   const [, navigate] = useLocation();
   const scroller = useRef<HTMLElement>(null);
@@ -311,7 +312,9 @@ export function SongScreen({ id, context }: { id: string; context?: SetlistConte
 
       <main
         ref={scroller}
-        className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-3 pt-2"
+        className={`min-h-0 flex-1 overflow-y-auto px-2.5 pt-2 ${
+          view.playerToolbar ? "pb-3" : "pb-[calc(0.75rem+var(--safe-bottom))]"
+        }`}
         onTouchStart={(event) => {
           const point = event.touches[0];
           touch.current = point ? { x: point.clientX, y: point.clientY } : null;
@@ -401,89 +404,119 @@ export function SongScreen({ id, context }: { id: string; context?: SetlistConte
         </div>
       </main>
 
+      {view.playerToolbar && transposing && (
+        <fieldset
+          aria-label={t("song.transposer")}
+          className="m-0 flex h-14 shrink-0 items-center gap-2 border-0 border-t border-line px-3"
+        >
+          <IconButton
+            label={t("song.transposeDown")}
+            variant="surface"
+            onClick={() => setTranspose(transpose - 1)}
+          >
+            <MinusIcon />
+          </IconButton>
+          <span className="w-10 shrink-0 text-center text-[17px] font-extrabold">
+            {transpose % 12 === 0 ? "0" : `${transpose > 0 ? "+" : "−"}${Math.abs(transpose)}`}
+          </span>
+          <IconButton
+            label={t("song.transposeUp")}
+            variant="surface"
+            onClick={() => setTranspose(transpose + 1)}
+          >
+            <PlusIcon />
+          </IconButton>
+          <button
+            type="button"
+            onClick={() => setTranspose(0)}
+            disabled={transpose % 12 === 0}
+            className="ml-auto h-11 min-w-0 truncate rounded-control bg-surface px-3 text-[14px] font-bold disabled:opacity-40"
+          >
+            {t("song.originalKey")}
+          </button>
+        </fieldset>
+      )}
       {/* box-content: the 56 px are for the controls; the home-indicator inset is added below them. */}
-      <footer className="box-content flex h-14 shrink-0 items-center gap-2 border-t border-line px-3 pb-[var(--safe-bottom)]">
-        {context && (
-          <NavButton href={previousHref} label={t("setlist.previous")}>
-            <PreviousIcon />
-          </NavButton>
-        )}
-        <button
-          type="button"
-          aria-label={playback.playing ? t("song.pause") : t("song.play")}
-          title={
-            playback.available
-              ? playback.playing
-                ? t("song.pause")
-                : t("song.play")
-              : t("song.noTempo")
-          }
-          aria-pressed={playback.playing}
-          disabled={!playback.available}
-          onClick={playback.toggle}
-          className={`grid size-11 shrink-0 place-items-center rounded-control disabled:opacity-40 ${
-            playback.playing ? "bg-accent text-accent-fg" : "bg-surface"
-          }`}
-        >
-          {playback.playing ? <PauseIcon /> : <PlayIcon />}
-        </button>
-        <p role="status" className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-[14px] font-extrabold">
-            {playback.step
-              ? (song.sections[playback.step.section]?.name ?? "")
-              : playback.countIn
-                ? t("song.countIn")
-                : t("song.autoScroll")}
-          </span>
-          <span className="block truncate text-[11px] font-semibold text-muted">
-            {playback.step
-              ? [
-                  t("song.barOf", { bar: playback.step.bar, bars: playback.step.bars }),
-                  playback.step.passes > 1
-                    ? t("song.passOf", { pass: playback.step.pass, passes: playback.step.passes })
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")
-              : (context?.position ??
-                (song.tempo !== null ? `${song.tempo} ${t("song.bpm")}` : t("song.noTempo")))}
-          </span>
-        </p>
-        <IconButton
-          label={t("song.transposeDown")}
-          variant="surface"
-          onClick={() => setTranspose(transpose - 1)}
-        >
-          <MinusIcon />
-        </IconButton>
-        <button
-          type="button"
-          onClick={() => setTranspose(0)}
-          disabled={transpose % 12 === 0}
-          className="flex w-16 flex-col items-center leading-tight"
-        >
-          <span className="text-[17px] font-extrabold">
-            {keyLabel(display.soundingKey, settings.notation)}
-          </span>
-          <span className="text-[11px] font-semibold text-muted">
-            {transpose % 12 === 0
-              ? t("song.original")
-              : `${transpose > 0 ? "+" : "−"}${Math.abs(transpose)}`}
-          </span>
-        </button>
-        <IconButton
-          label={t("song.transposeUp")}
-          variant="surface"
-          onClick={() => setTranspose(transpose + 1)}
-        >
-          <PlusIcon />
-        </IconButton>
-        {context && (
-          <NavButton href={nextHref} label={t("setlist.next")}>
-            <NextIcon />
-          </NavButton>
-        )}
-      </footer>
+      {view.playerToolbar && (
+        <footer className="box-content flex h-14 shrink-0 items-center gap-2 border-t border-line px-3 pb-[var(--safe-bottom)]">
+          {context && (
+            <NavButton href={previousHref} label={t("setlist.previous")}>
+              <PreviousIcon />
+            </NavButton>
+          )}
+          <button
+            type="button"
+            aria-label={playback.playing ? t("song.pause") : t("song.play")}
+            title={
+              playback.available
+                ? playback.playing
+                  ? t("song.pause")
+                  : t("song.play")
+                : t("song.noTempo")
+            }
+            aria-pressed={playback.playing}
+            disabled={!playback.available}
+            onClick={playback.toggle}
+            className={`grid size-11 shrink-0 place-items-center rounded-control disabled:opacity-40 ${
+              playback.playing ? "bg-accent text-accent-fg" : "bg-surface"
+            }`}
+          >
+            {playback.playing ? <PauseIcon /> : <PlayIcon />}
+          </button>
+          <p role="status" className="min-w-0 flex-1 leading-tight">
+            <span className="block truncate text-[14px] font-extrabold">
+              {playback.step
+                ? (song.sections[playback.step.section]?.name ?? "")
+                : playback.countIn
+                  ? t("song.countIn")
+                  : t("song.autoScroll")}
+            </span>
+            <span className="block truncate text-[11px] font-semibold text-muted">
+              {playback.step
+                ? [
+                    t("song.barOf", { bar: playback.step.bar, bars: playback.step.bars }),
+                    playback.step.passes > 1
+                      ? t("song.passOf", {
+                          pass: playback.step.pass,
+                          passes: playback.step.passes,
+                        })
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
+                : (context?.position ??
+                  (song.tempo !== null ? `${song.tempo} ${t("song.bpm")}` : t("song.noTempo")))}
+            </span>
+          </p>
+          {/* The key opens the transposer above the toolbar: one row stays enough on a phone. */}
+          <button
+            type="button"
+            aria-label={t("song.changeKey", {
+              key: keyLabel(display.soundingKey, settings.notation),
+            })}
+            title={t("song.transposer")}
+            aria-expanded={transposing}
+            onClick={() => setTransposing(!transposing)}
+            className={`flex h-11 w-16 shrink-0 flex-col items-center justify-center rounded-control leading-tight ${
+              transposing ? "bg-surface" : ""
+            }`}
+          >
+            <span className="text-[17px] font-extrabold">
+              {keyLabel(display.soundingKey, settings.notation)}
+            </span>
+            <span className="max-w-full truncate text-[11px] font-semibold text-muted">
+              {transpose % 12 === 0
+                ? t("song.original")
+                : `${transpose > 0 ? "+" : "−"}${Math.abs(transpose)}`}
+            </span>
+          </button>
+          {context && (
+            <NavButton href={nextHref} label={t("setlist.next")}>
+              <NextIcon />
+            </NavButton>
+          )}
+        </footer>
+      )}
       <NoteDialog
         target={noteTarget && { title: noteTarget.title, text: songNotes[noteTarget.key] ?? "" }}
         onClose={() => setNoteTarget(null)}

@@ -24,6 +24,7 @@ const LABELS: Record<ViewOptionKey, MessageKey> = {
   personalNotes: "view.personalNotes",
   compact: "settings.compact",
   columns: "view.columns",
+  playerToolbar: "view.playerToolbar",
 };
 const SOURCE: Record<ViewScope, MessageKey> = {
   song: "view.fromSong",

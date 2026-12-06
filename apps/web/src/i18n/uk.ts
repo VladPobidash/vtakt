@@ -45,6 +45,9 @@ export const uk: Messages = {
   "song.original": "оригінал",
   "song.transposeUp": "Транспонувати вгору",
   "song.transposeDown": "Транспонувати вниз",
+  "song.changeKey": "Тональність {key}: транспонувати",
+  "song.transposer": "Транспонування",
+  "song.originalKey": "Як в оригіналі",
   "song.capoUp": "Капо вище",
   "song.capoDown": "Капо нижче",
   "song.form": "Форма пісні",
@@ -276,6 +279,7 @@ export const uk: Messages = {
   "view.columns.auto": "Авто",
   "view.columns.hint":
     "На планшеті чи ноутбуці. Телефон завжди показує одну колонку; «Авто» — одна, а в компактному режимі дві чи три.",
+  "view.playerToolbar": "Панель програвача внизу",
   "view.personalNotes": "Мої особисті нотатки",
   "view.editSong": "Редагувати пісню",
 

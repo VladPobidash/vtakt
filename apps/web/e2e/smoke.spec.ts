@@ -37,9 +37,15 @@ test.describe("English UI", () => {
     await page.goto("/songs/dostoinyi-ty-odyn");
     const intro = page.getByRole("region", { name: "Intro" });
     await expect(intro).toContainText("Bm");
+    // The key in the toolbar opens the transposer above it.
+    await page.getByRole("button", { name: "Key D: transpose" }).click();
     await page.getByRole("button", { name: "Transpose up" }).click();
     await expect(intro).toContainText("Cm");
     await expect(page.getByRole("contentinfo")).toContainText("Eb");
+    await page.getByRole("button", { name: "Original key" }).click();
+    await expect(intro).toContainText("Bm");
+    await page.getByRole("button", { name: "Key D: transpose" }).click();
+    await expect(page.getByRole("button", { name: "Transpose up" })).toHaveCount(0);
   });
 });
 
@@ -702,11 +708,20 @@ test.describe("service map", () => {
     await page.getByRole("link", { name: "Start" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Silent Night");
     await expect(page.getByRole("contentinfo")).toContainText("1 of 2");
+    // In a setlist the toolbar still fits one row: nothing in it is cut short.
+    expect(
+      await page
+        .getByRole("contentinfo")
+        .getByRole("status")
+        .locator("span")
+        .evaluateAll((spans) => spans.filter((span) => span.scrollWidth > span.clientWidth).length),
+    ).toBe(0);
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Достойний Ти Один");
     await expect(page.getByRole("link", { name: "Next song" })).toHaveCount(0);
 
     // A key for tonight is stored in the setlist, not in the song.
+    await page.getByRole("button", { name: /^Key .*: transpose$/ }).click();
     await page.getByRole("button", { name: "Transpose up" }).click();
     await page.getByRole("button", { name: "Transpose up" }).click();
     await expect(page.getByRole("contentinfo")).toContainText("E");
@@ -724,6 +739,20 @@ test.describe("service map", () => {
     // The app comes back to the setlist that was open last.
     await page.goto("/");
     await expect(page).toHaveURL(/\/setlists\/service-/);
+
+    // The toolbar can be hidden for the whole setlist; the arrows (and a pedal) still turn songs.
+    await page.getByRole("link", { name: "Start" }).click();
+    await page.getByRole("button", { name: "View options" }).click();
+    const sheet = page.getByRole("dialog", { name: "View options" });
+    await sheet.getByRole("tab", { name: "This setlist" }).click();
+    await sheet.getByRole("switch", { name: /Player toolbar/ }).uncheck();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByRole("contentinfo")).toHaveCount(0);
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Достойний Ти Один");
+    await expect(page.getByRole("contentinfo")).toHaveCount(0);
+    await page.goto("/songs/dostoinyi-ty-odyn");
+    await expect(page.getByRole("contentinfo")).toBeVisible();
     expect(errors).toEqual([]);
   });
 });
