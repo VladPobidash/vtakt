@@ -1,3 +1,4 @@
+import { slugify } from "./slug.ts";
 import type { StoredFile } from "./types.ts";
 
 /** One file that carries songs and setlists between devices, and full backups (ADR 0008). */
@@ -31,6 +32,20 @@ export function createBundle(
     songs: strip(content.songs),
     setlists: strip(content.setlists),
     ...(content.notes && Object.keys(content.notes).length > 0 ? { notes: content.notes } : {}),
+  };
+}
+
+/**
+ * Loose `.takt` files as a bundle, each song under the id its file name gives, so they are
+ * imported like a bundle's songs: an identical one is skipped, a changed one can be updated.
+ */
+export function songFilesBundle(files: { name: string; text: string }[]): Bundle {
+  return {
+    format: "takt-bundle",
+    version: 1,
+    exportedAt: "",
+    songs: files.map((file) => ({ id: slugify(file.name), text: file.text })),
+    setlists: [],
   };
 }
 

@@ -172,6 +172,12 @@ export const en = {
   "diagnostic.invalid-setlist-entry": "This setlist line cannot be read.",
 
   "library.unchanged": { one: "{count} was already here", other: "{count} were already here" },
+  "library.updated": { one: "{count} updated", other: "{count} updated" },
+  "library.updateTitle": "Update what is already here?",
+  "library.updateText":
+    "These are on this device in another version. Update replaces them with the ones from the file; personal notes stay. Keep both adds the file's versions next to them.",
+  "library.update": "Update",
+  "library.keepBoth": "Keep both",
   "library.notReadable": "“{name}” is not a .takt file or a vtakt bundle.",
   "library.lastBackup": "Last backup: {date}.",
   "library.noBackup": "No backup yet.",

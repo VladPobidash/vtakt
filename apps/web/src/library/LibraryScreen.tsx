@@ -6,7 +6,8 @@ import { newSongText } from "../editor/template.ts";
 import { requestPersistentStorage } from "../pwa.ts";
 import { newSetlistText, readSetlist } from "../setlist/model.ts";
 import { MiniFormStrip } from "../song/FormTimeline.tsx";
-import { parseBundle } from "../storage/bundle.ts";
+import { type Bundle, parseBundle, songFilesBundle } from "../storage/bundle.ts";
+import { ConfirmDialog } from "../ui/ConfirmDialog.tsx";
 import { InstallHint } from "../ui/InstallHint.tsx";
 import { ImportIcon, PlusIcon, SearchIcon } from "../ui/icons.tsx";
 import { IconButton, MainTopBar } from "../ui/TopBar.tsx";
@@ -22,6 +23,12 @@ export function LibraryScreen() {
   const { songs, setlists, settings, data, t } = useApp();
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  // An import waiting for the answer to "update what is already here?".
+  const [pending, setPending] = useState<{
+    bundles: Bundle[];
+    songs: string[];
+    setlists: string[];
+  } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const [, navigate] = useLocation();
   const tab = new URLSearchParams(useSearch()).get("tab") === "setlists" ? "setlists" : "songs";
@@ -71,29 +78,52 @@ export function LibraryScreen() {
   async function importFiles(list: FileList | null) {
     const files = [...(list ?? [])];
     if (files.length === 0) return;
-    let added = 0;
-    let unchanged = 0;
+    const bundles: Bundle[] = [];
     const songFiles: { name: string; text: string }[] = [];
     for (const file of files) {
       const text = await file.text();
       const bundle = parseBundle(text);
-      if (bundle) {
-        const result = await data.importBundle(bundle);
-        added += result.added;
-        unchanged += result.unchanged;
-      } else if (/\.(takt|txt)$/i.test(file.name)) {
-        songFiles.push({ name: file.name, text });
-      } else {
+      if (bundle) bundles.push(bundle);
+      else if (/\.(takt|txt)$/i.test(file.name)) songFiles.push({ name: file.name, text });
+      else {
         setMessage(t("library.notReadable", { name: file.name }));
         return;
       }
     }
-    added += (await data.importSongs(songFiles)).length;
+    if (songFiles.length > 0) bundles.push(songFilesBundle(songFiles));
+    // One question for the whole import: what it would replace, over all its files.
+    const changes = bundles.map((bundle) => data.bundleChanges(bundle));
+    const songIds = [...new Set(changes.flatMap((change) => change.songs))];
+    const setlistIds = [...new Set(changes.flatMap((change) => change.setlists))];
+    if (songIds.length + setlistIds.length > 0)
+      setPending({ bundles, songs: songIds, setlists: setlistIds });
+    else await finishImport(bundles, false);
+  }
+
+  async function finishImport(bundles: Bundle[], update: boolean) {
+    setPending(null);
+    let added = 0;
+    let updated = 0;
+    let unchanged = 0;
+    for (const bundle of bundles) {
+      const result = await data.importBundle(bundle, { update });
+      added += result.added;
+      updated += result.updated;
+      unchanged += result.unchanged;
+    }
     requestPersistentStorage();
-    const parts = [t("library.imported", { count: added })];
+    const parts: string[] = [];
+    if (added > 0 || updated === 0) parts.push(t("library.imported", { count: added }));
+    if (updated > 0) parts.push(t("library.updated", { count: updated }));
     if (unchanged > 0) parts.push(t("library.unchanged", { count: unchanged }));
     setMessage(parts.join(" · "));
   }
+
+  const titleOf = (id: string) => rows.find((row) => row.id === id)?.song.title ?? id;
+  const setlistTitleOf = (id: string) => {
+    const stored = setlists.find((setlist) => setlist.id === id);
+    return (stored && readSetlist(stored.text, settings.notation).setlist.title) ?? id;
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -259,6 +289,48 @@ export function LibraryScreen() {
               })}
         </p>
       </main>
+      <ConfirmDialog
+        open={pending !== null}
+        title={t("library.updateTitle")}
+        text={t("library.updateText")}
+        confirmLabel={t("library.update")}
+        cancelLabel={t("common.cancel")}
+        onConfirm={() => pending && void finishImport(pending.bundles, true)}
+        secondary={{
+          label: t("library.keepBoth"),
+          onClick: () => pending && void finishImport(pending.bundles, false),
+        }}
+        onCancel={() => setPending(null)}
+      >
+        {pending && (
+          <div className="mt-3 max-h-[calc(var(--app-height)*0.4)] overflow-y-auto text-[14px] font-semibold">
+            {pending.songs.length > 0 && (
+              <>
+                <h3 className="text-[13px] font-bold text-muted">{t("library.songs")}</h3>
+                <ul className="mb-2">
+                  {pending.songs.map((id) => (
+                    <li key={id} className="truncate">
+                      {titleOf(id)}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {pending.setlists.length > 0 && (
+              <>
+                <h3 className="text-[13px] font-bold text-muted">{t("library.setlists")}</h3>
+                <ul>
+                  {pending.setlists.map((id) => (
+                    <li key={id} className="truncate">
+                      {setlistTitleOf(id)}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

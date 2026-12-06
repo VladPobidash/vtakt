@@ -208,6 +208,17 @@ export const uk: Messages = {
     many: "{count} уже були тут",
     other: "{count} уже були тут",
   },
+  "library.updated": {
+    one: "{count} оновлено",
+    few: "{count} оновлено",
+    many: "{count} оновлено",
+    other: "{count} оновлено",
+  },
+  "library.updateTitle": "Оновити те, що вже є?",
+  "library.updateText":
+    "Це вже є на пристрої в іншій версії. «Оновити» замінить їх версіями з файлу, особисті нотатки лишаться. «Залишити обидві» додасть версії з файлу поруч.",
+  "library.update": "Оновити",
+  "library.keepBoth": "Залишити обидві",
   "library.notReadable": "«{name}» — не файл .takt і не набір vtakt.",
   "library.lastBackup": "Остання резервна копія: {date}.",
   "library.noBackup": "Резервної копії ще немає.",

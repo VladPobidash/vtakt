@@ -220,33 +220,88 @@ export class AppData {
   }
 
   /**
-   * Adds the songs of a bundle. A song that is already here with the same text is left alone;
-   * one with the same id but another text is stored next to it under a numbered id — importing
-   * never overwrites what is on the device. The bundle's setlists and notes follow its songs
-   * to the ids they have here.
+   * Where each song of a bundle goes on this device. With `update`, a song whose id is
+   * already here goes to that id. Otherwise, and for a song whose id is not here, an
+   * identical song that is already here, under whatever id it has, takes it; the rest are new.
+   */
+  private placeSongs(bundle: Bundle, update: boolean) {
+    const byId = new Map(this.state.songs.map((song) => [song.id, song.text]));
+    const byText = new Map(this.state.songs.map((song) => [song.text, song.id]));
+    const placed = new Map<string, string>();
+    const updated: { id: string; text: string }[] = [];
+    const fresh: { id: string; text: string }[] = [];
+    let unchanged = 0;
+    for (const song of bundle.songs) {
+      const current = byId.get(song.id);
+      if (update && current !== undefined) {
+        placed.set(song.id, song.id);
+        if (current === song.text) unchanged++;
+        else updated.push(song);
+        continue;
+      }
+      const same = byText.get(song.text);
+      if (same !== undefined) {
+        placed.set(song.id, same);
+        unchanged++;
+      } else fresh.push(song);
+    }
+    return { placed, updated, fresh, unchanged };
+  }
+
+  /**
+   * What importing a bundle with `update` would replace: the songs and setlists that are on
+   * this device under the bundle's ids with another text.
+   */
+  bundleChanges(bundle: Bundle): { songs: string[]; setlists: string[] } {
+    const { placed, updated } = this.placeSongs(bundle, true);
+    const here = new Map(this.state.setlists.map((setlist) => [setlist.id, setlist.text]));
+    return {
+      songs: updated.map((song) => song.id),
+      setlists: bundle.setlists
+        .filter((setlist) => {
+          const current = here.get(setlist.id);
+          return current !== undefined && current !== retargetSongs(setlist.text, placed);
+        })
+        .map((setlist) => setlist.id),
+    };
+  }
+
+  /**
+   * Adds the songs of a bundle. A song that is already here with the same text is left alone.
+   * One with the same id but another text is replaced in place with `update` — its id, and so
+   * its personal notes and view options, stay — and otherwise stored next to it under a
+   * numbered id. The bundle's setlists follow the same rule, and they and the notes of a
+   * backup are pointed at the ids the bundle's songs have here.
    */
   async importBundle(
     bundle: Bundle,
-    now = Date.now(),
-  ): Promise<{ added: number; unchanged: number }> {
-    // Where each song of the bundle lives on this device: an identical song that is already
-    // here, under whatever id it has, or the id the new copy is stored under.
-    const here = new Map(this.state.songs.map((song) => [song.text, song.id]));
-    const fresh = bundle.songs.filter((song) => !here.has(song.text));
+    options: { update?: boolean; now?: number } = {},
+  ): Promise<{ added: number; updated: number; unchanged: number }> {
+    const update = options.update ?? false;
+    const now = options.now ?? Date.now();
+    const { placed, updated, fresh, unchanged } = this.placeSongs(bundle, update);
+    for (const song of updated)
+      await this.saveSong({ id: song.id, text: song.text, updatedAt: now });
     const added = await this.importSongs(
       fresh.map((song) => ({ name: song.id, text: song.text })),
       now,
     );
-    const placed = new Map<string, string>();
-    for (const song of bundle.songs) {
-      const id = here.get(song.text) ?? added[fresh.indexOf(song)]?.id;
+    fresh.forEach((song, index) => {
+      const id = added[index]?.id;
       if (id !== undefined) placed.set(song.id, id);
-    }
+    });
 
     const known = new Set(this.state.setlists.map((setlist) => setlist.text));
-    const taken = new Set(this.state.setlists.map((setlist) => setlist.id));
+    const here = new Set(this.state.setlists.map((setlist) => setlist.id));
+    const taken = new Set(here);
     for (const setlist of bundle.setlists) {
       const text = retargetSongs(setlist.text, placed);
+      if (update && here.has(setlist.id)) {
+        const current = this.state.setlists.find((s) => s.id === setlist.id);
+        if (current?.text !== text)
+          await this.saveSetlist({ id: setlist.id, text, updatedAt: now });
+        continue;
+      }
       if (known.has(text)) continue;
       const id = uniqueId(slugify(setlist.id), taken);
       taken.add(id);
@@ -261,7 +316,7 @@ export class AppData {
       }
       await this.saveNotes(notes);
     }
-    return { added: fresh.length, unchanged: bundle.songs.length - fresh.length };
+    return { added: fresh.length, updated: updated.length, unchanged };
   }
 
   /** Sets a personal note at an anchor of a song; empty text removes it. */

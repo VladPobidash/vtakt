@@ -1073,6 +1073,39 @@ test.describe("backup", () => {
   });
 });
 
+test.describe("import", () => {
+  test.use({ locale: "en-US" });
+
+  test("a newer version of a song on the device is updated in place after one question", async ({
+    page,
+  }) => {
+    await page.goto("/library");
+    await expect(page.getByRole("link", { name: /Silent Night/ })).toHaveCount(1);
+    const file = {
+      name: "silent-night.takt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("# Silent Night\nkey: D\n\n[Verse]\n| D | D | A | D |\n"),
+    };
+
+    // Closing the question imports nothing.
+    await page.locator('input[type="file"]').setInputFiles(file);
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByRole("heading", { name: "Update what is already here?" }),
+    ).toBeVisible();
+    await expect(dialog.getByText("Silent Night")).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.locator('input[type="file"]').setInputFiles(file);
+    await dialog.getByRole("button", { name: "Update", exact: true }).click();
+    await expect(page.getByRole("status")).toHaveText("1 updated");
+    await expect(page.getByRole("link", { name: /Silent Night/ })).toHaveCount(1);
+    await page.getByRole("link", { name: /Silent Night/ }).click();
+    await expect(page).toHaveURL(/\/songs\/silent-night$/);
+  });
+});
+
 test.describe("the production server", () => {
   test("answers app routes with the app, caches hashed assets forever and nothing else", async ({
     request,
