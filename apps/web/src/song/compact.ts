@@ -18,6 +18,11 @@ export const SCALES = [1, 0.97, 0.94, 0.91, 0.88, 0.85, 0.82, 0.8];
 const MIN_SCALE = SCALES[SCALES.length - 1] as number;
 /** How much bigger a later candidate must be to replace an earlier one that fits. */
 const BIGGER = 1.1;
+/**
+ * A column narrower than this many chord heights is too narrow to read, even when its chords
+ * fit: eight columns on a phone give bars of about 40 px. Such a grid is never chosen.
+ */
+const MIN_COLUMN_CHORDS = 3.2;
 
 /** Rows a song takes in a grid of `columns`, and how much of their width the bars fill (0–1). */
 export function gridUse(columns: number, sections: Lines[]): { rows: number; fill: number } {
@@ -119,10 +124,16 @@ export function useCompactFit(
     if (!active || !element || state.phase === "settled" || state.shown !== fit) return;
 
     let widthRatio = 1;
+    let column = Number.POSITIVE_INFINITY;
     for (const bar of element.querySelectorAll<HTMLElement>("[data-bar]")) {
+      column = Math.min(column, bar.clientWidth);
       if (bar.scrollWidth > bar.clientWidth + 1)
         widthRatio = Math.min(widthRatio, bar.clientWidth / bar.scrollWidth);
     }
+    // Judged at full size, before any shrinking: the chord as the settings draw it.
+    const chord = element.querySelector<HTMLElement>("[data-chord]");
+    const chordPx = chord ? Number.parseFloat(getComputedStyle(chord).fontSize) / fit.scale : 17;
+    const tooNarrow = column < chordPx * MIN_COLUMN_CHORDS;
     const heightRatio =
       element.scrollHeight > element.clientHeight + 1
         ? element.clientHeight / element.scrollHeight
@@ -140,13 +151,21 @@ export function useCompactFit(
       return;
     }
 
-    if (state.wideEnough === null && fit.scale * widthRatio >= MIN_SCALE * 0.98) {
+    if (tooNarrow) {
+      // Not a grid to read from: try the next one, as if it did not fit at any size.
+      const next = candidates[state.index + 1];
+      if (next !== undefined) {
+        state.index += 1;
+        show({ columns: next, scale: 1 });
+        return;
+      }
+    } else if (state.wideEnough === null && fit.scale * widthRatio >= MIN_SCALE * 0.98) {
       state.wideEnough = fit.columns;
     }
     // A later candidate is worth taking only when it is clearly bigger than the one we have.
     const floor = state.best ? state.best.scale * BIGGER : MIN_SCALE;
     if (ratio >= 1) {
-      if (!state.best || fit.scale > floor) state.best = fit;
+      if (!tooNarrow && (!state.best || fit.scale > floor)) state.best = fit;
     } else if (smaller !== undefined && needed >= MIN_SCALE * 0.98 && smaller > floor * 0.999) {
       show({ columns: fit.columns, scale: smaller });
       return;
@@ -165,7 +184,8 @@ export function useCompactFit(
     }
     // Nothing fits the screen: the song scrolls, at the size its chords need.
     state.phase = "scroll";
-    show({ columns: state.wideEnough ?? candidates[0] ?? 4, scale: 1 });
+    // With no grid wide enough, the fewest columns are the widest.
+    show({ columns: state.wideEnough ?? Math.min(...candidates, 4), scale: 1 });
   });
 
   useEffect(() => {

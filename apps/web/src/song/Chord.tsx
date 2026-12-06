@@ -13,7 +13,10 @@ export function ChordName({ chord, small = false }: { chord: ChordText; small?: 
   }
   return (
     <span className="whitespace-nowrap leading-none">
-      <span className="text-[length:var(--chord-size,25px)] font-extrabold tracking-[-0.02em]">
+      <span
+        data-chord
+        className="text-[length:var(--chord-size,25px)] font-extrabold tracking-[-0.02em]"
+      >
         {chord.root}
       </span>
       <span className="text-[calc(var(--chord-size,25px)*0.6)] font-bold">
