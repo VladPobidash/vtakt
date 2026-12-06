@@ -209,8 +209,8 @@ export function SectionTile({
         <div
           className={`break-words ${
             vocal
-              ? "text-[17px] font-semibold leading-[1.4]"
-              : "mt-2 text-[14px] font-medium leading-[1.35]"
+              ? "text-[calc(var(--lyrics-size,14px)*1.2)] font-semibold leading-[1.4]"
+              : "mt-2 text-[length:var(--lyrics-size,14px)] font-medium leading-[1.35]"
           }`}
         >
           {section.lyrics.map((text, index) => (

@@ -1,5 +1,6 @@
 import { VOICE_PARTS } from "@takt/format";
 import { type ReactNode, useState } from "react";
+import { Link } from "wouter";
 import { useApp } from "../app-context.tsx";
 import type { MessageKey } from "../i18n/en.ts";
 import { LANGUAGES } from "../i18n/index.ts";
@@ -7,6 +8,7 @@ import { applyUpdate, checkForUpdate, useUpdateAvailable } from "../pwa.ts";
 import { ColumnsChoice } from "../song/ColumnsChoice.tsx";
 import type { InstrumentChoice, Settings, Theme } from "../storage/app-state.ts";
 import { backupFileName, formatBundle } from "../storage/bundle.ts";
+import { ChevronDownIcon } from "../ui/icons.tsx";
 import { SearchableSelect } from "../ui/SearchableSelect.tsx";
 import { saveFile } from "../ui/save-file.ts";
 import { MainTopBar } from "../ui/TopBar.tsx";
@@ -219,17 +221,25 @@ export function SettingsScreen() {
             />
           ))}
         </Group>
-        <Group title={t("settings.chordSize")}>
-          {(["s", "m", "l"] as const).map((size) => (
-            <RadioRow
-              key={size}
-              name="chord-size"
-              checked={settings.chordSize === size}
-              onChange={() => set("chordSize", size)}
-              label={t(`settings.chordSize.${size}`)}
-              hint={size === "l" ? t("settings.chordSize.l.hint") : undefined}
-            />
-          ))}
+        <Group title={t("settings.display")}>
+          <Link
+            href="/settings/display"
+            className="flex min-h-12 items-center gap-3 rounded-control bg-surface px-3 py-2"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-bold">{t("settings.display")}</span>
+              <span className="block text-[13px] font-medium text-muted">
+                {t("settings.display.summary", {
+                  chord: settings.chordSize,
+                  lyrics: settings.lyricsSize,
+                  scale: settings.uiScale,
+                })}
+              </span>
+            </span>
+            <span aria-hidden="true" className="-rotate-90">
+              <ChevronDownIcon />
+            </span>
+          </Link>
         </Group>
         <Group title={t("settings.songView")}>
           <SwitchRow
