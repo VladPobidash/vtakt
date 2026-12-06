@@ -24,6 +24,9 @@ export const en = {
   "song.original": "original",
   "song.transposeUp": "Transpose up",
   "song.transposeDown": "Transpose down",
+  "song.changeKey": "Key {key}: transpose",
+  "song.transposer": "Transpose",
+  "song.originalKey": "Original key",
   "song.capoUp": "Capo up",
   "song.capoDown": "Capo down",
   "song.form": "Song form",
@@ -234,6 +237,7 @@ export const en = {
   "view.columns.auto": "Auto",
   "view.columns.hint":
     "On a tablet or a laptop. A phone always shows one column; Auto gives one, and two or three in compact mode.",
+  "view.playerToolbar": "Player toolbar at the bottom",
   "view.personalNotes": "My personal notes",
   "view.editSong": "Edit the song",
 

@@ -267,6 +267,11 @@ export function SettingsScreen() {
             onChange={(value) => set("lyrics", value)}
             label={t("view.lyrics")}
           />
+          <SwitchRow
+            checked={settings.playerToolbar}
+            onChange={(value) => set("playerToolbar", value)}
+            label={t("view.playerToolbar")}
+          />
         </Group>
         <Group title={t("view.columns")}>
           <ColumnsChoice value={settings.columns} onChange={(value) => set("columns", value)} />
