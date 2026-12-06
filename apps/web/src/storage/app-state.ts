@@ -369,11 +369,11 @@ export class AppData {
   }
 
   /** Sets one view option for a song or a setlist; `undefined` goes back to the inherited value. */
-  async setViewOverride(
+  async setViewOverride<K extends ViewOptionKey>(
     scope: "song" | "setlist",
     id: string,
-    key: ViewOptionKey,
-    value: boolean | undefined,
+    key: K,
+    value: ViewOptions[K] | undefined,
   ): Promise<void> {
     const level = { ...this.state.viewOverrides[scope] };
     const next = withOverride(level[id], key, value);
