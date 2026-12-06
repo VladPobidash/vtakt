@@ -17,6 +17,8 @@ export interface BarGridOptions {
    * for its `×2`, so bars stay the same width in every section (see `hasLineRepeats`).
    */
   repeatColumn?: boolean;
+  /** Sections stand in several columns: a line keeps 4 bars a row on wide screens too. */
+  narrow?: boolean;
 }
 
 /**
@@ -115,7 +117,11 @@ export function BarLine({
     <div>
       {line.label && <p className="mb-0.5 text-[12px] font-semibold opacity-80">{line.label}</p>}
       <div className="flex">
-        <div className="grid min-w-0 flex-1 grid-cols-4 gap-y-1.5 wide:grid-cols-8">{bars}</div>
+        <div
+          className={`grid min-w-0 flex-1 grid-cols-4 gap-y-1.5 ${options.narrow ? "" : "wide:grid-cols-8"}`}
+        >
+          {bars}
+        </div>
         {(options.repeatColumn || repeat) && <div className="w-8 shrink-0">{repeat}</div>}
       </div>
       {line.cue && <p className="mt-0.5 text-right text-[12px] font-bold opacity-80">{line.cue}</p>}

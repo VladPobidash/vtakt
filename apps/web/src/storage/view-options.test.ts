@@ -82,3 +82,19 @@ describe("AppData view overrides", () => {
     expect(data.getState().viewOverrides.song).toEqual({});
   });
 });
+
+describe("columns", () => {
+  test("start as auto and are overridden like any other option", () => {
+    expect(DEFAULT_VIEW_OPTIONS.columns).toBe("auto");
+    const { value, source } = resolveViewOptions(
+      DEFAULT_VIEW_OPTIONS,
+      { columns: 3 },
+      {
+        columns: 2,
+      },
+    );
+    expect(value.columns).toBe(2);
+    expect(source.columns).toBe("song");
+    expect(withOverride({ columns: 2 }, "columns", undefined)).toBeUndefined();
+  });
+});

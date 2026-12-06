@@ -10,6 +10,12 @@ import { useSyncExternalStore } from "react";
 import { detectLanguage, type Language } from "../i18n/index.ts";
 import { retargetForm } from "../setlist/model.ts";
 import { type Bundle, createBundle } from "./bundle.ts";
+import {
+  DEFAULT_DISPLAY_SIZES,
+  DISPLAY_SIZE_KEYS,
+  type DisplaySizes,
+  readDisplaySize,
+} from "./display.ts";
 import { slugify, uniqueId } from "./slug.ts";
 import type { SongStore, StoredFile } from "./types.ts";
 import {
@@ -21,12 +27,11 @@ import {
 } from "./view-options.ts";
 
 export type Theme = "system" | "light" | "dark";
-export type ChordSize = "s" | "m" | "l";
 export type InstrumentChoice = "harmony" | "guitar" | "bass" | "keys" | "drums" | "vocals";
 
 /** Device settings (ADR 0008): stored locally, never in `.takt` files. */
 /** Device settings (ADR 0008); the view options here are the "everywhere" level of the cascade. */
-export interface Settings extends ViewOptions {
+export interface Settings extends ViewOptions, DisplaySizes {
   language: Language;
   /** Note naming on screen, independent of how a file is written. */
   notation: "H" | "B";
@@ -34,8 +39,6 @@ export interface Settings extends ViewOptions {
   instrument: InstrumentChoice;
   /** The singer's part in the vocal view; null shows every singer's cues. */
   voicePart: VoicePart | null;
-  /** Size of chord names on the song screen. */
-  chordSize: ChordSize;
   /** When the last full backup was exported from this device (ms since the epoch), null if never. */
   lastBackupAt: number | null;
   /** The setlist that was open last: the "Service" section returns to it. */
@@ -93,7 +96,7 @@ export function defaultSettings(preferredLanguages: readonly string[]): Settings
     theme: "system",
     instrument: "harmony",
     voicePart: null,
-    chordSize: "m",
+    ...DEFAULT_DISPLAY_SIZES,
     ...DEFAULT_VIEW_OPTIONS,
     lastBackupAt: null,
     lastSetlistId: null,
@@ -129,6 +132,7 @@ export class AppData {
     for (const key of Object.keys(settings) as (keyof Settings)[]) {
       if (saved[key] !== undefined) (settings as Record<string, unknown>)[key] = saved[key];
     }
+    for (const key of DISPLAY_SIZE_KEYS) settings[key] = readDisplaySize(key, saved[key]);
     const data = new AppData(store, {
       songs: await store.listSongs(),
       setlists: await store.listSetlists(),
@@ -369,11 +373,11 @@ export class AppData {
   }
 
   /** Sets one view option for a song or a setlist; `undefined` goes back to the inherited value. */
-  async setViewOverride(
+  async setViewOverride<K extends ViewOptionKey>(
     scope: "song" | "setlist",
     id: string,
-    key: ViewOptionKey,
-    value: boolean | undefined,
+    key: K,
+    value: ViewOptions[K] | undefined,
   ): Promise<void> {
     const level = { ...this.state.viewOverrides[scope] };
     const next = withOverride(level[id], key, value);

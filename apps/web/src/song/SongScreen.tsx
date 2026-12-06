@@ -19,6 +19,7 @@ import {
   SlidersIcon,
 } from "../ui/icons.tsx";
 import { IconButton } from "../ui/TopBar.tsx";
+import { columnsClass } from "./ColumnsChoice.tsx";
 import { columnCandidates, useCompactFit } from "./compact.ts";
 import { FormTimeline } from "./FormTimeline.tsx";
 import { type SectionNotes, SectionTile, sectionAnchor } from "./SectionTile.tsx";
@@ -144,7 +145,7 @@ export function SongScreen({ id, context }: { id: string; context?: SetlistConte
     scroller,
     compact,
     candidates,
-    `${id}/${instrument}/${capoChoice}/${transpose}/${form}/${stored?.updatedAt}`,
+    `${id}/${instrument}/${capoChoice}/${transpose}/${form}/${stored?.updatedAt}/${view.columns}`,
   );
   const nowSection = playback.step?.section ?? null;
   // Auto-scroll follows sections only: when the section changes, it is brought to the top.
@@ -211,6 +212,7 @@ export function SongScreen({ id, context }: { id: string; context?: SetlistConte
     compact,
     columns: fit.columns,
     repeatColumn: hasLineRepeats(shown),
+    narrow: view.columns !== "auto" && view.columns > 1,
   };
   const meta: [string, string][] = [
     [t("song.key"), keyLabel(display.soundingKey, settings.notation)],
@@ -365,15 +367,16 @@ export function SongScreen({ id, context }: { id: string; context?: SetlistConte
           </div>
         )}
         <div
-          // Compact: one column on a phone, two or three on wider screens; a section never splits.
-          className={compact ? "gap-1.5 md:columns-2 xl:columns-3" : "flex flex-col gap-1.5"}
+          // One column on a phone; on wider screens as many as the view option says.
+          className={columnsClass(view.columns, compact)}
           data-columns={compact ? fit.columns : undefined}
           data-scale={compact ? fit.scale : undefined}
           style={
             compact
               ? ({
                   "--compact-scale": fit.scale,
-                  "--chord-size": "calc(17px * var(--compact-scale))",
+                  // The chord size of the settings, at the share of it compact mode is designed with.
+                  "--chord-size": "calc(var(--compact-chord, 17px) * var(--compact-scale))",
                 } as CSSProperties)
               : undefined
           }

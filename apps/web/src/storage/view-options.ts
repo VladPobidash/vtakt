@@ -1,3 +1,10 @@
+/**
+ * Columns of sections on the song screen. "auto": one column, and two or three in compact mode
+ * on wider screens. A number is used from 48rem wide; a phone always shows one column.
+ */
+export type Columns = "auto" | 1 | 2 | 3;
+export const COLUMN_CHOICES: Columns[] = ["auto", 1, 2, 3];
+
 /** What a musician can switch on and off in the song view. */
 export interface ViewOptions {
   beatDots: boolean;
@@ -11,6 +18,7 @@ export interface ViewOptions {
   personalNotes: boolean;
   /** Open in compact mode. */
   compact: boolean;
+  columns: Columns;
 }
 
 export type ViewOptionKey = keyof ViewOptions;
@@ -22,6 +30,7 @@ export const VIEW_OPTION_KEYS: ViewOptionKey[] = [
   "lyrics",
   "personalNotes",
   "compact",
+  "columns",
 ];
 export const DEFAULT_VIEW_OPTIONS: ViewOptions = {
   beatDots: true,
@@ -31,6 +40,7 @@ export const DEFAULT_VIEW_OPTIONS: ViewOptions = {
   lyrics: true,
   personalNotes: true,
   compact: false,
+  columns: "auto",
 };
 
 /** The options set on one level only; everything else is inherited. */
@@ -44,6 +54,10 @@ export interface ResolvedViewOptions {
   source: Record<ViewOptionKey, ViewScope>;
 }
 
+function setValue<K extends ViewOptionKey>(options: ViewOptions, key: K, value: ViewOptions[K]) {
+  options[key] = value;
+}
+
 /** The most specific level that sets an option wins: song, then setlist, then everywhere. */
 export function resolveViewOptions(
   everywhere: ViewOptions,
@@ -55,11 +69,11 @@ export function resolveViewOptions(
   for (const key of VIEW_OPTION_KEYS) {
     source[key] = "everywhere";
     if (setlist?.[key] !== undefined) {
-      value[key] = setlist[key];
+      setValue(value, key, setlist[key]);
       source[key] = "setlist";
     }
     if (song?.[key] !== undefined) {
-      value[key] = song[key];
+      setValue(value, key, song[key]);
       source[key] = "song";
     }
   }
@@ -67,10 +81,10 @@ export function resolveViewOptions(
 }
 
 /** Sets or, with `undefined`, removes one option on a level. Returns undefined when nothing is left. */
-export function withOverride(
+export function withOverride<K extends ViewOptionKey>(
   overrides: ViewOverrides | undefined,
-  key: ViewOptionKey,
-  value: boolean | undefined,
+  key: K,
+  value: ViewOptions[K] | undefined,
 ): ViewOverrides | undefined {
   const next: ViewOverrides = { ...overrides };
   if (value === undefined) delete next[key];

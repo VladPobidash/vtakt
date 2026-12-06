@@ -4,7 +4,7 @@ import type { ChordText } from "./view.ts";
 export function ChordName({ chord, small = false }: { chord: ChordText; small?: boolean }) {
   if (small) {
     return (
-      <span className="whitespace-nowrap text-[12px] font-bold leading-none opacity-75">
+      <span className="whitespace-nowrap text-[length:var(--sounding-size,12px)] font-bold leading-none opacity-75">
         {chord.root}
         {chord.quality}
         {chord.bass && `/${chord.bass}`}

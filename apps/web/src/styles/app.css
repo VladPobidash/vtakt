@@ -232,6 +232,20 @@
     pointer-events: none;
   }
   :root {
+    /* Compact mode's chords: 17 px at the default 25 px (see SongScreen). */
+    --compact-chord: calc(var(--chord-size, 25px) * 0.68);
+  }
+  /*
+   * The "Display" setting zooms the whole interface. A zoomed element's own lengths are zoomed
+   * too, so the root's place and size are divided by the zoom to cover the screen exactly.
+   */
+  :root[data-zoom] #root {
+    zoom: var(--ui-scale, 1);
+    top: calc(var(--app-top, 0px) / var(--ui-scale, 1));
+    height: calc(var(--app-height, 100dvh) / var(--ui-scale, 1));
+    padding-top: calc(var(--top-fade, 0px) / var(--ui-scale, 1));
+  }
+  :root {
     /* The home-indicator inset; not needed while the keyboard covers that area. */
     --safe-bottom: env(safe-area-inset-bottom, 0px);
   }
