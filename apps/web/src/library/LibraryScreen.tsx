@@ -248,16 +248,6 @@ export function LibraryScreen() {
             </ul>
           </>
         )}
-        <p className="pt-4 text-[13px] font-semibold text-muted">
-          {t("library.onDevice")}{" "}
-          {settings.lastBackupAt === null
-            ? t("library.noBackup")
-            : t("library.lastBackup", {
-                date: new Intl.DateTimeFormat(settings.language, { dateStyle: "medium" }).format(
-                  settings.lastBackupAt,
-                ),
-              })}
-        </p>
       </main>
     </div>
   );

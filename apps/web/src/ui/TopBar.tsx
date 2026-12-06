@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { useApp } from "../app-context.tsx";
 import type { MessageKey } from "../i18n/en.ts";
 import { ChevronDownIcon } from "./icons.tsx";
+import { StorageButton } from "./StorageButton.tsx";
 
 const SECTIONS: { path: string; label: MessageKey }[] = [
   { path: "/service", label: "nav.service" },
@@ -11,8 +12,9 @@ const SECTIONS: { path: string; label: MessageKey }[] = [
 ];
 
 /**
- * Top bar of the main screens (52 px): the section switcher on the left, contextual
- * actions on the right. There is no bottom navigation (design system, principle 7).
+ * Top bar of the main screens (52 px): the section switcher on the left, where the songs are
+ * stored and contextual actions on the right. There is no bottom navigation (design system,
+ * principle 7).
  */
 export function MainTopBar({ current, actions }: { current: MessageKey; actions?: ReactNode }) {
   const { t } = useApp();
@@ -78,7 +80,10 @@ export function MainTopBar({ current, actions }: { current: MessageKey; actions?
           </div>
         )}
       </div>
-      <div className="ml-auto flex items-center gap-1">{actions}</div>
+      <div className="ml-auto flex items-center gap-1">
+        <StorageButton />
+        {actions}
+      </div>
     </header>
   );
 }

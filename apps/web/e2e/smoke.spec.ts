@@ -26,6 +26,27 @@ test.describe("English UI", () => {
     expect(errors).toEqual([]);
   });
 
+  test("where the songs are stored is one tap away on every main screen", async ({ page }) => {
+    const errors = watchErrors(page);
+    for (const path of ["/library", "/library?tab=setlists", "/settings"]) {
+      await page.goto(path);
+      // Never backed up: the icon says so.
+      await expect(
+        page.getByRole("button", { name: "Where the songs are stored: changes not backed up" }),
+      ).toBeVisible();
+    }
+    await page.goto("/library");
+    await expect(page.getByText("No backup yet.")).toHaveCount(0);
+    await page.getByRole("button", { name: /^Where the songs are stored/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Where your songs are" });
+    await expect(sheet).toContainText("4 songs and 0 setlists");
+    await expect(sheet).toContainText("No backup yet.");
+    await expect(sheet.getByRole("button", { name: "Export everything" })).toBeVisible();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
   test("search filters the list", async ({ page }) => {
     await page.goto("/library");
     await page.getByRole("searchbox").fill("silent");

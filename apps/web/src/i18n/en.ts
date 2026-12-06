@@ -15,7 +15,6 @@ export const en = {
   "library.imported": { one: "{count} song imported", other: "{count} songs imported" },
   "library.versions": { one: "{count} version", other: "{count} versions" },
   "library.warnings": { one: "{count} warning", other: "{count} warnings" },
-  "library.onDevice": "Songs live only on this device.",
 
   "song.notFound": "This song is not on this device.",
   "song.key": "Key",
@@ -191,6 +190,23 @@ export const en = {
   "library.noSetlists":
     "No setlists yet. A setlist is the map of one service: songs in order, with keys and notes for the night.",
   "library.songCount": { one: "{count} song", other: "{count} songs" },
+
+  "storage.button": "Where the songs are stored",
+  "storage.buttonBehind": "Where the songs are stored: changes not backed up",
+  "storage.title": "Where your songs are",
+  "storage.device": "On this device",
+  "storage.deviceText":
+    "{songs} and {setlists}, with your notes and settings, are kept in this browser on this device. Nothing is sent to a server; your other devices and the band do not see them.",
+  "storage.setlistCount": { one: "{count} setlist", other: "{count} setlists" },
+  "storage.persisted": "The browser keeps them until you delete them.",
+  "storage.notPersisted":
+    "The browser may clear them when the device runs short of space. Install vtakt and keep a backup.",
+  "storage.usage": "They take {size}.",
+  "storage.backup": "Backup",
+  "storage.changedSince": "Something has changed since then.",
+  "storage.sync": "Sync",
+  "storage.syncText":
+    "Sync between your devices and with the band is not here yet. When it comes, it shows here.",
 
   "setlist.notFound": "This setlist is not on this device.",
   "setlist.start": "Start",

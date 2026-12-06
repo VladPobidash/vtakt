@@ -36,7 +36,6 @@ export const uk: Messages = {
     many: "{count} попереджень",
     other: "{count} попередження",
   },
-  "library.onDevice": "Пісні зберігаються лише на цьому пристрої.",
 
   "song.notFound": "Цієї пісні немає на цьому пристрої.",
   "song.key": "Тон.",
@@ -232,6 +231,28 @@ export const uk: Messages = {
     many: "{count} пісень",
     other: "{count} пісні",
   },
+
+  "storage.button": "Де зберігаються пісні",
+  "storage.buttonBehind": "Де зберігаються пісні: є зміни без резервної копії",
+  "storage.title": "Де ваші пісні",
+  "storage.device": "На цьому пристрої",
+  "storage.deviceText":
+    "{songs} і {setlists} разом з вашими нотатками й налаштуваннями зберігаються в цьому браузері на цьому пристрої. На сервер нічого не надсилається; інші ваші пристрої та гурт їх не бачать.",
+  "storage.setlistCount": {
+    one: "{count} сетлист",
+    few: "{count} сетлисти",
+    many: "{count} сетлистів",
+    other: "{count} сетлиста",
+  },
+  "storage.persisted": "Браузер зберігає їх, доки ви їх не видалите.",
+  "storage.notPersisted":
+    "Браузер може їх стерти, коли на пристрої забракне місця. Встановіть vtakt і робіть резервні копії.",
+  "storage.usage": "Займають {size}.",
+  "storage.backup": "Резервна копія",
+  "storage.changedSince": "Відтоді дещо змінилося.",
+  "storage.sync": "Синхронізація",
+  "storage.syncText":
+    "Синхронізації між вашими пристроями та з гуртом ще немає. Коли вона з’явиться, її стан буде тут.",
 
   "setlist.notFound": "Цього сетлиста немає на цьому пристрої.",
   "setlist.start": "Почати",
