@@ -1,7 +1,7 @@
 import { type Diagnostic, parse, resolveSong } from "@takt/format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { useApp } from "../app-context.tsx";
 import type { MessageKey } from "../i18n/en.ts";
 import { SectionTile } from "../song/SectionTile.tsx";
@@ -9,7 +9,7 @@ import { songDisplay } from "../song/view.ts";
 import { ConfirmDialog } from "../ui/ConfirmDialog.tsx";
 import { BackIcon, WarningIcon } from "../ui/icons.tsx";
 import { saveFile } from "../ui/save-file.ts";
-import { insertAt } from "./template.ts";
+import { insertAt, newSongText } from "./template.ts";
 
 const SYMBOLS = ["|", "*", "#", "b", "/", "##", "@", ">"];
 const SAVE_DELAY_MS = 400;
@@ -19,6 +19,8 @@ export function EditorScreen({ id }: { id: string }) {
   const { songs, settings, data, t } = useApp();
   const stored = songs.find((song) => song.id === id);
   const [, navigate] = useLocation();
+  // Opened by "New song": the song exists only to be written; untouched, it is not kept.
+  const isNew = new URLSearchParams(useSearch()).get("new") === "1";
   const [text, setText] = useState(stored?.text ?? "");
   const [tab, setTab] = useState<"text" | "preview">("text");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -26,12 +28,24 @@ export function EditorScreen({ id }: { id: string }) {
   const saved = useRef(stored?.text ?? "");
   const latest = useRef(text);
   latest.current = text;
+  const template = newSongText(t("library.newTitle"), settings.notation);
+  const untouched = isNew && text === template;
+  /** Set once the song is deleted: nothing may store it again. */
+  const gone = useRef(false);
+  /** Removes a new song that is still the template; called on every way out of the editor. */
+  const discard = useRef(() => {});
+  discard.current = () => {
+    if (!isNew || latest.current !== template || gone.current) return;
+    gone.current = true;
+    void data.deleteSong(id);
+  };
+  const mounted = useRef(false);
 
   const writing = useRef<Promise<void>>(Promise.resolve());
   /** Saves the text if it changed; resolves when the latest text is stored on the device. */
   const save = useMemo(
     () => (): Promise<void> => {
-      if (latest.current !== saved.current) {
+      if (!gone.current && latest.current !== saved.current) {
         saved.current = latest.current;
         writing.current = data.saveSong({ id, text: latest.current, updatedAt: Date.now() });
       }
@@ -45,7 +59,17 @@ export function EditorScreen({ id }: { id: string }) {
     const timer = setTimeout(() => void save(), SAVE_DELAY_MS);
     return () => clearTimeout(timer);
   }, [text, save]);
-  useEffect(() => () => void save(), [save]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      void save();
+      // Decided a moment later: the re-mount of development mode (StrictMode) is not a leave.
+      setTimeout(() => {
+        if (!mounted.current) discard.current();
+      });
+    };
+  }, [save]);
 
   const { doc, diagnostics } = useMemo(
     () => parse(text, { defaultNotation: settings.notation }),
@@ -80,6 +104,8 @@ export function EditorScreen({ id }: { id: string }) {
     soundingChords: settings.soundingChords,
   };
   const songPath = `/songs/${encodeURIComponent(id)}`;
+  // An untouched new song is removed on the way out, so there is no song page to return to.
+  const leavePath = untouched ? "/library" : songPath;
 
   function insert(symbol: string) {
     const element = area.current;
@@ -120,7 +146,8 @@ export function EditorScreen({ id }: { id: string }) {
     <div className="flex h-full flex-col">
       <header className="flex h-[52px] shrink-0 items-center gap-1 px-1">
         <Link
-          href={songPath}
+          href={leavePath}
+          onClick={() => discard.current()}
           aria-label={t("common.back")}
           className="grid size-11 shrink-0 place-items-center"
         >
@@ -137,7 +164,8 @@ export function EditorScreen({ id }: { id: string }) {
           onClick={() => {
             // "Done" leaves the editor only once the text is stored: a reload or a closed
             // app right after the tap must not lose the last edit.
-            void save().finally(() => navigate(songPath));
+            discard.current();
+            void save().finally(() => navigate(leavePath));
           }}
           className="mr-2 h-11 shrink-0 rounded-control bg-accent px-4 text-[15px] font-bold text-accent-fg"
         >
@@ -257,7 +285,7 @@ export function EditorScreen({ id }: { id: string }) {
         cancelLabel={t("common.cancel")}
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => {
-          saved.current = latest.current;
+          gone.current = true;
           void data.deleteSong(id).then(() => navigate("/library"));
         }}
       />

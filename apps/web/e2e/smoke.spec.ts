@@ -563,7 +563,7 @@ test.describe("editor", () => {
     const errors = watchErrors(page);
     await page.goto("/library");
     await page.getByRole("button", { name: "New song" }).click();
-    await expect(page).toHaveURL(/\/songs\/new-song\/edit$/);
+    await expect(page).toHaveURL(/\/songs\/new-song\/edit\?new=1$/);
 
     const text = page.getByRole("textbox", { name: "Song text" });
     await text.fill("# Morning\nkey: G\nnotation: B\n\n## Verse\n| G | D** C*** |\n");
@@ -600,6 +600,41 @@ test.describe("editor", () => {
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(page).toHaveURL(/\/library$/);
     await expect(page.getByRole("link", { name: /Morning/ })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe("editor: an untouched new song", () => {
+  test.use({ locale: "en-US", colorScheme: "light" });
+
+  test("is not kept when the editor is left, by back or by Done", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/library");
+    const rows = page.getByRole("link", { name: /New song/ });
+    await expect(page.getByRole("link", { name: /Silent Night/ })).toBeVisible();
+
+    await page.getByRole("button", { name: "New song" }).click();
+    await expect(page).toHaveURL(/\/songs\/new-song\/edit\?new=1$/);
+    await page.getByRole("link", { name: "Back" }).click();
+    await expect(page).toHaveURL(/\/library$/);
+    await expect(rows).toHaveCount(0);
+
+    await page.getByRole("button", { name: "New song" }).click();
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(page).toHaveURL(/\/library$/);
+    await expect(rows).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("link", { name: /Silent Night/ })).toBeVisible();
+    await expect(rows).toHaveCount(0);
+
+    // One typed character makes it a song of its own.
+    await page.getByRole("button", { name: "New song" }).click();
+    await page.getByRole("textbox", { name: "Song text" }).press("Control+End");
+    await page.getByRole("textbox", { name: "Song text" }).pressSequentially("| Am |");
+    await page.getByRole("link", { name: "Back" }).click();
+    await expect(page).toHaveURL(/\/songs\/new-song$/);
+    await page.goto("/library");
+    await expect(rows).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 });
