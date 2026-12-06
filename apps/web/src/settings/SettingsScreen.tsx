@@ -7,10 +7,9 @@ import { LANGUAGES } from "../i18n/index.ts";
 import { applyUpdate, checkForUpdate, useUpdateAvailable } from "../pwa.ts";
 import { ColumnsChoice } from "../song/ColumnsChoice.tsx";
 import type { InstrumentChoice, Settings, Theme } from "../storage/app-state.ts";
-import { backupFileName, formatBundle } from "../storage/bundle.ts";
+import { exportBackup } from "../ui/backup.ts";
 import { ChevronDownIcon } from "../ui/icons.tsx";
 import { SearchableSelect } from "../ui/SearchableSelect.tsx";
-import { saveFile } from "../ui/save-file.ts";
 import { MainTopBar } from "../ui/TopBar.tsx";
 import { UpdateNotice } from "../ui/UpdateNotice.tsx";
 
@@ -126,16 +125,6 @@ export function SettingsScreen() {
   const { settings, data, t } = useApp();
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) =>
     void data.setSetting(key, value);
-
-  async function backup() {
-    const now = new Date();
-    const saved = await saveFile(
-      backupFileName(now),
-      formatBundle(data.exportBundle(now)),
-      "application/json",
-    );
-    if (saved) await data.setSetting("lastBackupAt", now.getTime());
-  }
 
   return (
     <div className="flex h-full flex-col">
@@ -288,7 +277,7 @@ export function SettingsScreen() {
           <p className="mb-2 text-[13px] font-medium text-muted">{t("settings.dataHint")}</p>
           <button
             type="button"
-            onClick={() => void backup()}
+            onClick={() => void exportBackup(data)}
             className="h-12 w-full rounded-control bg-accent text-[15px] font-bold text-accent-fg"
           >
             {t("settings.backup")}

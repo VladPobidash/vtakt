@@ -81,7 +81,7 @@ Blue vs orange (verse vs chorus) also differ in lightness, so they stay distingu
 
 ## Key components
 
-- **Top bar (52 px)** — on main screens: section switcher (logo square + section name + chevron → menu with Service / Library / Settings) and contextual icon actions. On the song screen: back, song title + meta line, compact-mode toggle, view-options button. **No bottom navigation.**
+- **Top bar (52 px)** — on main screens: section switcher (logo square + section name + chevron → menu with Service / Library / Settings) and contextual icon actions. The first action on every main screen is **storage**: a device icon that opens a sheet saying where the songs are (this device only, whether the browser keeps them for good, how much they take), the last backup with an export button, and sync (later). A `signal` dot on the icon marks songs or setlists changed after the last backup, or no backup at all. Nothing about storage is written under the lists. On the song screen: back, song title + meta line, compact-mode toggle, view-options button. **No bottom navigation.**
 - **Meta line** — `KEY D · 135 BPM · 4/4 · CAPO 2→C`: uppercase labels, bold values, one line.
 - **Form timeline** — one row of blocks (30 px), width proportional to bars × repeats (min 24 px), tile colour per section, abbreviation bottom-left; tap scrolls to the section. Always visible in the fixed header. While auto-scrolling: passed sections fade to 45%, the current one gets a 3 px `signal` underline.
 - **Instrument tabs** — text tabs (40 px) with a 3 px `signal` underline on the active one; scroll horizontally if labels are long.
