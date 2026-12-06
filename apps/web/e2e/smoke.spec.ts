@@ -546,6 +546,32 @@ test.describe("Ukrainian UI", () => {
     await expect.poll(() => page.reload().then(() => intro.textContent())).toContain("Bm");
   });
 
+  test("sizes are set with a live preview and reach the song screen", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/settings");
+    await page.getByRole("link", { name: /Розміри та масштаб/ }).click();
+    const preview = page.getByRole("region", { name: "Попередній перегляд" });
+    const chordSize = (scope: typeof preview) =>
+      scope
+        .locator("[data-bar] span.font-extrabold")
+        .first()
+        .evaluate((element) => getComputedStyle(element).fontSize);
+    await expect.poll(() => chordSize(preview)).toBe("25px");
+    for (let step = 0; step < 5; step++)
+      await page.getByRole("button", { name: "Більше: Акорди" }).click();
+    await expect.poll(() => chordSize(preview)).toBe("30px");
+    await page.getByRole("button", { name: "Більше: Весь інтерфейс" }).click();
+    // The zoomed interface still covers the screen exactly.
+    const root = await page.locator("#root").boundingBox();
+    expect(root?.height).toBeCloseTo(844, 0);
+    await page.goto("/songs/dostoinyi-ty-odyn");
+    await expect.poll(() => chordSize(page.locator("main"))).toBe("30px");
+    await page.goto("/settings/display");
+    await page.getByRole("button", { name: "Повернути стандартні розміри" }).click();
+    await expect.poll(() => chordSize(preview)).toBe("25px");
+    expect(errors).toEqual([]);
+  });
+
   test("after one visit the app opens a song without a network", async ({ page, context }) => {
     await page.goto("/library");
     await page.evaluate(() => navigator.serviceWorker.ready);

@@ -375,7 +375,8 @@ export function SongScreen({ id, context }: { id: string; context?: SetlistConte
             compact
               ? ({
                   "--compact-scale": fit.scale,
-                  "--chord-size": "calc(17px * var(--compact-scale))",
+                  // The chord size of the settings, at the share of it compact mode is designed with.
+                  "--chord-size": "calc(var(--compact-chord, 17px) * var(--compact-scale))",
                 } as CSSProperties)
               : undefined
           }
