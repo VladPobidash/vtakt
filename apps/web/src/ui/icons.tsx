@@ -117,3 +117,13 @@ export const DeviceIcon = () => (
     <path d="M11 17.5h2" />
   </Icon>
 );
+export const FilterIcon = () => (
+  <Icon>
+    <path d="M4 6h16M7 12h10M10 18h4" />
+  </Icon>
+);
+export const ForwardIcon = () => (
+  <Icon>
+    <path d="M9 5l7 7-7 7" />
+  </Icon>
+);

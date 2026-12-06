@@ -45,6 +45,10 @@ export interface Settings extends ViewOptions, DisplaySizes {
   lastSetlistId: string | null;
   /** The "install the app" hint was dismissed on this device. */
   installHintDismissed: boolean;
+  /** Order of the library's songs (`library/songs.ts`); read through `readSongSort`. */
+  songSort: string;
+  /** Order of the library's setlists (`library/setlists.ts`); read through `readSetlistSort`. */
+  setlistSort: string;
 }
 
 /** View options set for one song or one setlist, by id (ADR 0009). */
@@ -101,6 +105,8 @@ export function defaultSettings(preferredLanguages: readonly string[]): Settings
     lastBackupAt: null,
     lastSetlistId: null,
     installHintDismissed: false,
+    songSort: "title",
+    setlistSort: "newest",
   };
 }
 
